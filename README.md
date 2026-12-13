@@ -14,7 +14,7 @@ A one-click Windows app for getting past **DPI website blocking** on networks th
 3. Open a blocked site. If it still doesn't load, click the mode and pick another one from the list (start with Mode 1).
 4. Turn on the extras you need:
    - **Run automatically when Windows starts**: keeps the bypass on after every restart.
-   - **Discord fix**: Discord text, updates and voice. Fully quit Discord (tray icon > Quit Discord) and reopen it.
+   - **Discord fix**: Discord text, updates and voice. It also opens X, Medium, Vimeo and Quora on networks where they don't load. Fully quit Discord (tray icon > Quit Discord) and reopen it.
    - **Valorant fix**: Riot Client, Valorant patching and the friends list. Exit the Riot Client from its tray icon and reopen it.
 5. Click the window's **X** to hide it in the tray (minimize keeps it on the taskbar); the bypass keeps running. Right-click the tray icon > **Exit** turns everything off. If the icon is under the **^** arrow, drag it onto the taskbar.
 
@@ -42,6 +42,10 @@ Mode 5 is the general setting for games. Keep **Mode 5** on, switch NetUnblock o
 - **HoYoverse games** (Genshin Impact, Honkai: Star Rail, Zenless Zone Zero): works on Mode 5 with no extra checkbox.
 - **Valorant**: also tick **Valorant fix** (see above).
 - **A game that still won't log in or update on Mode 5**: pick Mode 1, then Modes 2 to 4. Use **Test sites** to check each one.
+- **Not sure which mode?** Click the mode name, then **Find the best mode**. NetUnblock tests the modes and picks the one that works on your network.
+- **Is it my game?** Click the bars icon in the title bar, then **Games**, and pick yours to see whether its login, store and servers get through.
+- **Lag?** The same window tests your ping, jitter, packet loss and speed, shows your ping to different regions, and can keep a small live ping graph over your game (borderless or windowed mode).
+- **Need help?** Open **Activity** from the theme button and click **Copy report**, then paste it in an [issue](https://github.com/violet-non-rendered-object/NetUnblock/issues). It leaves out your name and IP addresses.
 - Ping and lag inside a match aren't affected by any Mode; that traffic doesn't pass through NetUnblock.
 
 ### Troubleshooting
@@ -57,7 +61,7 @@ Mode 5 is the general setting for games. Keep **Mode 5** on, switch NetUnblock o
 **Settings > Apps > NetUnblock > Uninstall**. It turns NetUnblock off and undoes everything it changed.
 
 ## Privacy policy
-This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The one exception: once a day it asks GitHub for the newest version number, so it can offer an update. Updates are only downloaded when you click the button.
 
 ## Support the project
 India (UPI): `illusiont@ptyes` &middot; Outside India: [Ko-fi](https://ko-fi.com/nonrender77)

@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if not defined VERSION set VERSION=1.5.2
+if not defined VERSION set VERSION=1.6.0
 set GDPI_VER=0.2.3rc3
 set GDPI_ZIP=goodbyedpi-0.2.3rc3-2
 set SYS=%WINDIR%\System32
@@ -42,7 +42,7 @@ mkdir %DIST%\NetUnblock\bin
   /resource:src\donate.txt,donate.txt /resource:src\upi_qr.png,upi_qr.png ^
   /r:System.ServiceProcess.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll ^
   /r:%WV2%\lib\net462\Microsoft.Web.WebView2.Core.dll /r:%WV2%\lib\net462\Microsoft.Web.WebView2.WinForms.dll ^
-  src\NetUnblock.cs || goto :err
+  src\NetUnblock.cs src\NetTest.cs src\Tools.cs || goto :err
 
 :: 2b. Themed window: the page and the WebView2 libraries go in ui\
 mkdir %DIST%\NetUnblock\ui

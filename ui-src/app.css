@@ -41,3 +41,75 @@
   #logs .lines::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px}
   #logs .lbtn{margin-top:12px;align-self:flex-start;padding:8px 16px;border-radius:8px;border:1px solid color-mix(in srgb,var(--ac,#ffb3c8) 60%,transparent);color:#fff;cursor:pointer;font-size:12px;letter-spacing:2px;transition:background .3s}
   #logs .lbtn:hover{background:color-mix(in srgb,var(--ac,#ffb3c8) 20%,transparent)}
+
+  /* network test sheet */
+  .tb i.nt svg{vertical-align:-1px}
+  #net{font-variant-numeric:tabular-nums}
+  #net b{font-weight:600;color:#fff}
+  #net small{display:block;font-size:10.5px;color:rgba(255,255,255,.6);margin-top:2px}
+  #net .nbig{text-align:center}
+  #net .nbig b{font-size:58px;line-height:1}
+  #net .nbars{height:64px;margin:16px 0;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid rgba(255,255,255,.12)}
+  #net .nbars i{flex:1;max-width:8px;background:var(--ac,#ffb3c8);border-radius:2px 2px 0 0;min-height:3px}
+  #net .nbars i.lost{height:100%;background:#ff4d5a;opacity:.55}
+  #net .ngrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  #net .ngrid>div{grid-column:span 2;background:rgba(255,255,255,.05);border-radius:10px;padding:10px 6px;text-align:center}
+  #net .ngrid>.nw{grid-column:span 3}
+  #net .ngrid b{font-size:21px}
+  #net .nverdict{min-height:54px;margin-top:14px;font-size:13px;line-height:1.4;text-align:center}
+  #net .nverdict.l0{color:#8fe3a8}#net .nverdict.l1{color:#ffd27a}#net .nverdict.l2{color:#ff9a9a}
+  #net.busy .nverdict{color:rgba(255,255,255,.7)}
+  #net .nbtns{margin-top:auto;display:flex;gap:10px}
+  #net .lbtn{flex:1;text-align:center;padding:10px 0;border-radius:8px;border:1px solid color-mix(in srgb,var(--ac,#ffb3c8) 60%,transparent);cursor:pointer;font-size:12px;letter-spacing:2px;transition:background .3s,opacity .3s}
+  #net .lbtn:hover{background:color-mix(in srgb,var(--ac,#ffb3c8) 20%,transparent)}
+  #net.busy .lbtn[data-a=ping],#net.busy.full .lbtn{opacity:.4;pointer-events:none}
+  #net .nnote{margin-top:8px;font-size:10.5px;color:rgba(255,255,255,.5);text-align:center}
+
+  /* pages of the network sheet */
+  .good{--st:#8fe3a8}.mid{--st:#ffd27a}.bad{--st:#ff9a9a}.wait{--st:rgba(255,255,255,.45)}
+  #net .ntabs{display:flex;gap:4px;margin-bottom:14px}
+  #net .ntabs span{flex:1;text-align:center;padding:8px 0;font-size:10.5px;letter-spacing:1.5px;border-radius:8px;color:rgba(255,255,255,.6);cursor:pointer;transition:background .25s,color .25s}
+  #net .ntabs span:hover{color:#fff}
+  #net .ntabs .cur{color:#fff;background:color-mix(in srgb,var(--ac,#ffb3c8) 26%,transparent)}
+  #net .npane{display:none;flex:1;min-height:0;flex-direction:column}
+  #net .npane.cur{display:flex}
+  #net .nbig b{font-size:46px}
+  #net .lnow.good,#net .lnow.mid,#net .lnow.bad{color:var(--st)}
+  #net .lgraph{width:100%;height:120px;margin-top:14px;border-bottom:1px solid rgba(255,255,255,.12)}
+  #net .lgraph rect{fill:var(--ac,#ffb3c8)}#net .lgraph rect.s{fill:#ff4d5a}
+  #net .lspan{display:flex;justify-content:space-between;font-size:10px;color:rgba(255,255,255,.5);margin:4px 0 14px}
+  #net .lover{margin-top:14px;gap:14px}
+  #net .rlist{display:flex;flex-direction:column;gap:2px}
+  #net .rrow{display:flex;align-items:center;gap:10px;height:25px;font-size:12.5px}
+  #net .rrow span{width:78px}#net .rrow.best span{font-weight:700}
+  #net .rrow i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.07)}
+  #net .rrow u{display:block;height:100%;border-radius:3px;background:var(--st);transition:width .4s}
+  #net .rrow b{width:54px;text-align:right;font-size:12.5px}
+  #net .glist{flex:1;overflow-y:auto;margin-right:-8px;padding-right:8px}
+  #net .glist::-webkit-scrollbar{width:6px}#net .glist::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px}
+  #net .grow{border-bottom:1px solid rgba(255,255,255,.07)}
+  #net .gname{display:flex;justify-content:space-between;gap:10px;padding:10px 4px;font-size:13px;cursor:pointer;transition:color .2s}
+  #net .gname:hover{color:var(--ac,#ffb3c8)}
+  #net .gname em{font-style:normal;font-size:11.5px;color:var(--st)}
+  #net .gres{display:none;padding:0 4px 10px 12px;font-size:12px}
+  #net .grow.open .gres{display:block}
+  #net .gres div{display:flex;justify-content:space-between;padding:3px 0;color:rgba(255,255,255,.75)}
+  #net .gres b{color:var(--st);font-size:12px}
+  #net .gres p{margin:6px 0 0;font-size:11.5px;line-height:1.4;color:rgba(255,255,255,.6)}
+  /* Auto mode row */
+  .mauto{display:flex;align-items:center;gap:14px;padding:11px 12px;border-radius:10px;cursor:pointer;margin-bottom:6px;font-family:"Segoe UI",sans-serif;
+    background:color-mix(in srgb,var(--ac) 22%,transparent);transition:background .3s}
+  .mauto:hover{background:color-mix(in srgb,var(--ac) 32%,transparent)}
+  .mauto b{font-size:22px;font-weight:600;width:24px;text-align:center;color:var(--ac)}
+  .mauto span{font-size:15px;color:#fff}
+  .mauto small{display:block;font-size:11px;color:rgba(255,255,255,.7);margin-top:2px}
+  .mauto.run b{animation:mauto 1s ease-in-out infinite alternate}
+  @keyframes mauto{to{opacity:.25}}
+  /* update row, report button */
+  .aup{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;color:rgba(255,255,255,.65)}
+  .aup b{font-size:11px;font-weight:600;letter-spacing:1px;color:#fff;cursor:pointer;white-space:nowrap}
+  .aup.new b{background:color-mix(in srgb,var(--ac,#ffb3c8) 45%,#000);padding:7px 12px;border-radius:8px}
+  .aup.busy b{pointer-events:none;opacity:.5}
+  .tb i.up{color:#8fe3a8}
+  #logs .nbtns{display:flex;gap:10px}
+  #logs .nbtns .lbtn{flex:1;text-align:center}

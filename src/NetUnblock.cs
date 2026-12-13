@@ -19,8 +19,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCompany("NetUnblock")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) NetUnblock contributors, MIT License")]
 [assembly: System.Reflection.AssemblyDescription("One-click DPI bypass for Windows")]
-[assembly: System.Reflection.AssemblyVersion("1.5.2.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.5.2.0")]
+[assembly: System.Reflection.AssemblyVersion("1.6.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.6.0.0")]
 
 namespace NetUnblock
 {
@@ -30,21 +30,10 @@ namespace NetUnblock
         public string Args;
         public Mode(string name, string args) { Name = name; Args = args + GamePorts; }
 
-        // This network reads the server name on every TCP port, not just 443. Games talk to their
-        // servers on other ports too (Riot: chat, match and store; Elden Ring Nightreign: 10901; EA online games: 42127, 42230, 10025, 3658; EA friends and overlay: 8095, 9000; Steam: 27015-27030), so treat those
-        // ports the same way. The payload limit is turned off because with it the packet filter only
-        // has room for about 14 extra ports (WinDivert "Filter expression too long"); without it, 40.
-        public static readonly string GamePorts = BuildPorts();
-        static string BuildPorts()
-        {
-            var ports = new System.Collections.Generic.List<int> { 2099, 5222, 5223, 8088, 10901, 42127, 42230, 10025, 3658, 8095, 9000 };
-            for (int p = 8393; p <= 8400; p++) ports.Add(p);
-            for (int p = 27015; p <= 27030; p++) ports.Add(p);
-            // -w: also handle plain HTTP on these ports (EA's ping check on 3658); needs engine patch 2.
-            var sb = new StringBuilder(" --max-payload 0 -w");
-            foreach (int p in ports) sb.Append(" --port ").Append(p);
-            return sb.ToString();
-        }
+        // Networks read the server name on every TCP port, not just 443, and games use many ports. The patched
+        // engine (engine\patch_engine.ps1) recognizes the traffic itself, so it needs no port list.
+        // -w: also handle plain web requests on any port (EA's ping check).
+        public const string GamePorts = " --max-payload 0 -w";
         public override string ToString() { return Name; }
     }
 
@@ -260,6 +249,7 @@ namespace NetUnblock
                 ",\"auto\":" + (autoBox.Checked ? "true" : "false") +
                 ",\"discord\":" + (discordBox.Checked ? "true" : "false") +
                 ",\"riot\":" + (riotBox.Checked ? "true" : "false") +
+                ",\"ver\":" + Js(Updater.Current.ToString()) +
                 ",\"theme\":" + Js(theme) +
                 ",\"anim\":" + (Setting("anim") == "0" ? "false" : "true") + "}";
             web.Run("nuState(" + json + ")");
@@ -273,9 +263,13 @@ namespace NetUnblock
             {
                 case "ready":
                     foreach (var l in logLines) web.Run("nuLog(" + Js(l) + ")");
-                    PushState(); break;
+                    web.Run("nuGames([" + string.Join(",", Games.Names.Select(Js)) + "])");
+                    PushState(); PushUpdate(""); break;
                 case "toggle":
-                    if (IsRunning()) StopAll(); else StartManual();
+                    CancelAuto();
+                    if (IsRunning()) StopAll();
+                    else if (Setting("mode") == "") RunAuto(true);   // first time on this PC: find the right mode for this network
+                    else StartManual();
                     PushState(); break;
                 case "opt":
                     if (a.Length == 3)
@@ -287,6 +281,7 @@ namespace NetUnblock
                     }
                     PushState(); break;
                 case "mode":
+                    CancelAuto();
                     int n;
                     if (a.Length == 2 && int.TryParse(a[1], out n) && n >= 1 && n <= Modes.Length) modeBox.SelectedIndex = n - 1;
                     PushState(); break;
@@ -297,6 +292,17 @@ namespace NetUnblock
                     if (a.Length == 2) { settings["anim"] = a[1] == "0" ? "0" : "1"; SaveSettings(); }
                     PushState(); break;
                 case "test": RunTests(); break;
+                case "net": if (a.Length == 2) RunNetTest(a[1]); break;
+                case "auto": if (autoRun != 0) CancelAuto(); else RunAuto(false); break;
+                case "regions": RunRegions(); break;
+                case "game":
+                    int gi;
+                    if (a.Length == 2 && int.TryParse(a[1], out gi) && gi >= 0 && gi < Games.Names.Length) RunGame(gi);
+                    break;
+                case "live": liveShown = a.Length == 2 && a[1] == "1"; UpdateLive(); break;
+                case "overlay": SetOverlay(a.Length == 2 && a[1] == "1"); break;
+                case "update": RunUpdate(); break;
+                case "report": CopyReport(); break;
                 case "guide": ShowGuide(); break;
                 case "support": using (var d = new DonateForm()) d.ShowDialog(this); break;
                 case "drag": ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); break;
@@ -359,7 +365,10 @@ namespace NetUnblock
                 }
                 RepairAutostart();
                 if (fix || riotBox.Checked) EnableDiscordDns();
+                WatchNetwork();
             }
+            try { File.Delete(Path.Combine(appDir, "NetUnblock-Update.exe")); } catch { }
+            WatchUpdates();
             RefreshUi();
         }
 
@@ -368,12 +377,17 @@ namespace NetUnblock
             if (loading) return;
             settings["mode"] = modeBox.SelectedIndex.ToString();
             SaveSettings();
-            Log("Mode: " + Current.Args.Replace(Mode.GamePorts, " + game ports"));
+            Log("Mode: " + EngineArgs.Replace(Mode.GamePorts, " + all ports"));
             if (ServiceExists()) { SetAutostart(false); SetAutostart(true); }
             else if (proc != null && !proc.HasExited) { StopManual(); StartManual(); }
         }
 
         Mode Current { get { return (Mode)modeBox.SelectedItem; } }
+
+        // Mode 5's decoy packets must travel just far enough to reach the network's filter. How far that is
+        // depends on the network (a phone hotspot adds a hop, mobile data more), so it is measured per network.
+        string EngineArgs { get { return Current.Args.Replace("--set-ttl 4 ", "--set-ttl " + DecoyHops + " "); } }
+        int DecoyHops { get { int n; return int.TryParse(Setting("hops"), out n) && n >= 4 && n <= 12 ? n : 4; } }
 
         bool IsRunning()
         {
@@ -467,7 +481,9 @@ namespace NetUnblock
             "Which mode?\r\n" +
             "  - Mode 5 · Fixed TTL (recommended): use it for everything - games, game launchers, Discord, Steam and websites.\r\n" +
             "  - Something still won't connect? Stop, pick Mode 1 · Fragment, start again. Still not? Try Mode 2 · SNI split, 3 · Fake packets, then 4 · Basic.\r\n" +
-            "  - \"Test sites\" quickly checks if the current mode works.\r\n\r\n" +
+            "  - \"Test sites\" quickly checks if the current mode works.\r\n" +
+            "  - \"Find the best mode\" on the mode screen tests the modes and picks the one that works on your network.\r\n" +
+            "  - The bars icon at the top tests your network, your ping to each region and your game.\r\n\r\n" +
             "Games\r\n" +
             "  - Works for game launchers, logins, updates and anti-cheat in most games.\r\n" +
             "  - Valorant: also tick \"Valorant fix\", then restart the Riot Client.\r\n" +
@@ -484,6 +500,7 @@ namespace NetUnblock
         {
             if (web != null) web.SetActive(false);   // before Hide: a hidden parent does not pass this on to WebView2
             Hide();
+            UpdateLive();
             if (!trayTipShown)
             {
                 trayTipShown = true;
@@ -500,6 +517,7 @@ namespace NetUnblock
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             Activate();
             BringToFront();
+            UpdateLive();
             RefreshUi();
         }
 
@@ -529,7 +547,7 @@ namespace NetUnblock
         {
             if (!File.Exists(GdpiExe)) { Log("bin\\nu-engine.exe missing."); return; }
             KillStray();
-            var psi = new ProcessStartInfo(GdpiExe, Current.Args)
+            var psi = new ProcessStartInfo(GdpiExe, EngineArgs)
             {
                 WorkingDirectory = Path.GetDirectoryName(GdpiExe),
                 CreateNoWindow = true, UseShellExecute = false
@@ -539,7 +557,7 @@ namespace NetUnblock
                 proc = Process.Start(psi);
                 Thread.Sleep(800);
                 if (proc.HasExited) Log("Bypass engine exited (code " + proc.ExitCode + "). Run as administrator?");
-                else Log("Started: " + Current.Args.Replace(Mode.GamePorts, " + game ports"));
+                else Log("Started: " + EngineArgs.Replace(Mode.GamePorts, " + all ports"));
             }
             catch (Exception ex) { Log("Start failed: " + ex.Message); }
             RefreshUi();
@@ -594,7 +612,7 @@ namespace NetUnblock
             {
                 StopManual(); KillStray();
                 if (ServiceExists()) { Sc("stop " + ServiceName); Sc("delete " + ServiceName); Thread.Sleep(800); }
-                string bin = "\\\"" + GdpiExe + "\\\" " + Current.Args;
+                string bin = "\\\"" + GdpiExe + "\\\" " + EngineArgs;
                 Sc("create " + ServiceName + " binPath= \"" + bin + "\" start= auto DisplayName= \"NetUnblock\"");
                 Sc("description " + ServiceName + " \"DPI bypass started by NetUnblock\"");
                 Sc("start " + ServiceName);
@@ -681,7 +699,7 @@ namespace NetUnblock
                     image = (k == null ? "" : k.GetValue("ImagePath") as string) ?? "";
             }
             catch { }
-            bool serviceOk = image.IndexOf(GdpiExe, StringComparison.OrdinalIgnoreCase) >= 0 && image.EndsWith(Current.Args);
+            bool serviceOk = image.IndexOf(GdpiExe, StringComparison.OrdinalIgnoreCase) >= 0 && image.EndsWith(EngineArgs);
             string task = RunOut(Path.Combine(sysDir, "schtasks.exe"), "/Query /XML /TN \"NetUnblock\"");
             bool taskOk = task.IndexOf(Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) >= 0 &&
                           task.Contains("<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>");
@@ -779,6 +797,93 @@ namespace NetUnblock
                 .Select(a => a.ToString()).ToArray();
         }
 
+        // DNS servers this network handed out. Windows keeps them here even while the adapter points at us.
+        static string[] DhcpDns(NetworkInterface n)
+        {
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+                    @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\" + n.Id))
+                {
+                    var v = k == null ? null : k.GetValue("DhcpNameServer") as string;
+                    if (v != null) return v.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+                }
+            }
+            catch { }
+            return new string[0];
+        }
+
+        // ---------- network changes (Wi-Fi switched, USB hotspot plugged in or out) ----------
+        System.Windows.Forms.Timer netTimer;
+        string netNow = "";
+        int probeId;
+
+        static string NetSignature()
+        {
+            return string.Join("|", ActiveAdapters().Select(n => n.Id + "=" +
+                string.Join(",", n.GetIPProperties().UnicastAddresses.Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork).Select(a => a.Address.ToString())) + ">" +
+                string.Join(",", n.GetIPProperties().GatewayAddresses.Select(g => g.Address.ToString())) + ">" + string.Join(",", DhcpDns(n))).OrderBy(s => s));
+        }
+
+        void WatchNetwork()
+        {
+            try { netNow = NetSignature(); } catch { }
+            netTimer = new System.Windows.Forms.Timer { Interval = 2000 };
+            netTimer.Tick += delegate { netTimer.Stop(); NetworkChanged(); };
+            NetworkChange.NetworkAddressChanged += delegate
+            {
+                // Several events arrive for one change: wait until it is quiet for 2 s.
+                try { if (!exiting && IsHandleCreated) BeginInvoke(new Action(delegate { netTimer.Stop(); netTimer.Start(); })); } catch { }
+            };
+            TuneDecoys();
+        }
+
+        void NetworkChanged()
+        {
+            if (exiting) return;
+            string now;
+            try { now = NetSignature(); } catch { netTimer.Start(); return; }
+            if (now == netNow) return;
+            netNow = now;
+            if (now == "") return;   // offline: nothing to set up until the next network appears
+            Log("Network changed; setting up the new connection.");
+            if (discordBox.Checked || riotBox.Checked) EnableDiscordDns();
+            TuneDecoys();
+        }
+
+        void TuneDecoys()
+        {
+            int id = ++probeId;
+            var t = new Thread(() =>
+            {
+                int hops = FilterProbe.Distance();
+                if (hops <= 0 || exiting) return;   // no filter seen on this network: keep what works
+                try { BeginInvoke(new Action(delegate { if (id == probeId) ApplyHops(hops); })); } catch { }
+            });
+            t.IsBackground = true;
+            t.Start();
+        }
+
+        void ApplyHops(int hops)
+        {
+            int want = Math.Max(4, Math.Min(12, hops));
+            if (want == DecoyHops) return;
+            string old = EngineArgs;
+            settings["hops"] = want.ToString();
+            SaveSettings();
+            if (EngineArgs == old) return;        // only Mode 5 uses it
+            Log("Adjusted Mode 5 for this network.");
+            if (ServiceExists())
+            {
+                bool was = ServiceRunning();
+                if (was) { Sc("stop " + ServiceName); Thread.Sleep(500); }
+                Sc("config " + ServiceName + " binPath= \"\\\"" + GdpiExe + "\\\" " + EngineArgs + "\"");
+                if (was) Sc("start " + ServiceName);
+            }
+            if (proc != null && !proc.HasExited) { StopManual(); StartManual(); }
+            RefreshUi();
+        }
+
         static string StaticDns(NetworkInterface n)
         {
             try
@@ -799,7 +904,10 @@ namespace NetUnblock
             var upstream = new System.Collections.Generic.List<string>();
             foreach (var n in adapters)
             {
-                var current = Ipv4Dns(n);
+                // The adapter may still carry the previous network's server as our backup: prefer what this network gave.
+                string saved = Setting("dnsbak." + n.Id);
+                var current = saved.StartsWith("static:") ? saved.Substring(7).Split(',') : DhcpDns(n);
+                if (current.Length == 0 || (saved == "" && StaticDns(n).Length > 0)) current = Ipv4Dns(n);
                 foreach (var d in current) if (!upstream.Contains(d)) upstream.Add(d);
                 string key = "dnsbak." + n.Id;
                 bool alreadyOurs = n.GetIPProperties().DnsAddresses.Any(a => IPAddress.IsLoopback(a));
@@ -810,8 +918,12 @@ namespace NetUnblock
                     settings[key] = (!alreadyOurs && st.Length > 0) ? "static:" + st : "dhcp";
                 }
                 string backup = current.Length > 0 ? current[0] : "8.8.8.8";
-                Ps("Set-DnsClientServerAddress -InterfaceIndex " + n.GetIPProperties().GetIPv4Properties().Index +
-                   " -ServerAddresses 127.0.0.1," + backup);
+                // Mobile hotspots also hand out IPv6 DNS servers, which Windows would ask instead of us.
+                bool v6 = n.GetIPProperties().DnsAddresses.Any(a => a.AddressFamily == AddressFamily.InterNetworkV6 &&
+                          !IPAddress.IsLoopback(a) && !a.ToString().StartsWith("fec0"));
+                if (StaticDns(n) != "127.0.0.1," + backup || v6)
+                    Ps("Set-DnsClientServerAddress -InterfaceIndex " + n.GetIPProperties().GetIPv4Properties().Index +
+                       " -ServerAddresses 127.0.0.1," + backup + (v6 ? ",::1" : ""));
             }
             SaveSettings();
             if (!upstream.Contains("8.8.8.8")) upstream.Add("8.8.8.8");
@@ -823,7 +935,9 @@ namespace NetUnblock
                 dns.SetSuffixes(RedirectSuffixes());
                 if (dns.Start()) Log("Redirect DNS running (" + adapters.Length + " network adapter(s) switched).");
             }
-            else dns.SetSuffixes(RedirectSuffixes());
+            else { dns.SetUpstreams(upstream.ToArray()); dns.SetSuffixes(RedirectSuffixes()); }
+            dns.Changed = () => DnsFlushResolverCache();
+            dns.CheckRange();
             DnsFlushResolverCache();
         }
 
@@ -840,6 +954,22 @@ namespace NetUnblock
                     Ps("Set-DnsClientServerAddress -InterfaceIndex " + idx + " -ServerAddresses " + bak.Substring(7));
                 else
                     Ps("Set-DnsClientServerAddress -InterfaceIndex " + idx + " -ResetServerAddresses");
+                settings.Remove(key);
+            }
+            // Adapters that are unplugged right now (USB hotspot): put their DNS back in the registry,
+            // or they would come back pointing at us.
+            foreach (var key in settings.Keys.Where(k => k.StartsWith("dnsbak.")).ToArray())
+            {
+                try
+                {
+                    using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+                        @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\" + key.Substring(7), true))
+                        if (k != null) k.SetValue("NameServer", settings[key].StartsWith("static:") ? settings[key].Substring(7) : "");
+                    using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+                        @"SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters\Interfaces\" + key.Substring(7), true))
+                        if (k != null && (k.GetValue("NameServer") as string) == "::1") k.SetValue("NameServer", "");
+                }
+                catch { }
                 settings.Remove(key);
             }
             SaveSettings();
@@ -872,13 +1002,270 @@ namespace NetUnblock
         }
 
         // ---------- tests ----------
+        void Ui(Action a) { try { if (!exiting) BeginInvoke(a); } catch (InvalidOperationException) { } }
+        void Page(string js) { if (web != null) web.Run(js); }
+        static string Num(double v) { return v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture); }
+
+        // ---------- Auto mode ----------
+        // Tries the modes in this order on sites networks often block, and stops at the first that opens them all (one may be down on its own).
+        static readonly int[] AutoOrder = { 4, 0, 1, 2, 3 };
+        static readonly string[] AutoSites = { "store.steampowered.com", "sg-hyp-api.hoyoverse.com", "auth.riotgames.com", "accounts.ea.com", "store.epicgames.com",
+                                               "www.roblox.com", "steamcommunity.com", "www.twitch.tv", "account.battle.net", "public-ubiservices.ubi.com" };
+        int autoRun, autoCount;   // autoRun: number of the run in progress, 0 = none
+
+        void PushAuto(bool running, string text) { Page("nuAuto({\"running\":" + (running ? "true" : "false") + ",\"text\":" + Js(text) + "})"); }
+
+        void CancelAuto()
+        {
+            if (autoRun == 0) return;
+            autoRun = 0;
+            Log("Auto mode: stopped.");
+            PushAuto(false, "Stopped");
+        }
+
+        static string ShortName(int mode) { return Modes[mode].Name.Replace(" (recommended)", ""); }
+
+        // UI thread: switch to a mode and make sure the engine runs with it
+        void UseMode(int mode)
+        {
+            if (modeBox.SelectedIndex != mode) modeBox.SelectedIndex = mode;   // restarts a running engine
+            else if (Setting("mode") == "") { settings["mode"] = mode.ToString(); SaveSettings(); }
+            if (!IsRunning()) StartManual();
+            PushState();
+        }
+
+        void RunAuto(bool first)
+        {
+            int run = autoRun = ++autoCount, before = modeBox.SelectedIndex;
+            Log("Auto mode: testing the modes...");
+            if (first) Page("nuAutoOpen()");
+            PushAuto(true, "Checking your connection...");
+            new Thread(() =>
+            {
+                Action<Action> ui = a => { try { Invoke(new Action(() => { if (autoRun == run) a(); })); } catch (InvalidOperationException) { } };
+                string end = null;
+                int best = -1, score = 0;
+                if (SiteCheck.Test("www.google.com", 443, true) == SiteCheck.NoAnswer) end = "No internet connection";
+                else
+                    foreach (int m in AutoOrder)
+                    {
+                        if (autoRun != run) return;
+                        int mode = m;
+                        ui(() => { PushAuto(true, "Testing " + ShortName(mode) + "..."); UseMode(mode); });
+                        Thread.Sleep(1500);   // let the engine settle
+                        int ok = 0;
+                        var ts = AutoSites.Select(h => new Thread(() => { if (SiteCheck.Test(h, 443, true) == SiteCheck.Ok) Interlocked.Increment(ref ok); }) { IsBackground = true }).ToArray();
+                        foreach (var t in ts) t.Start();
+                        foreach (var t in ts) t.Join();
+                        if (autoRun != run) return;
+                        Log("Auto mode: " + ShortName(m) + " opened " + ok + " of " + AutoSites.Length + " test sites.");
+                        if (ok > score) { score = ok; best = m; }
+                        if (ok >= AutoSites.Length - 1) break;
+                    }
+                ui(() =>
+                {
+                    if (best >= 0) { UseMode(best); end = "Picked " + ShortName(best) + " · opened " + score + " of " + AutoSites.Length + " test sites"; }
+                    else if (end == null) { UseMode(before); end = "No mode got through on this network"; }
+                    autoRun = 0;
+                    Log("Auto mode: " + end + ".");
+                    PushAuto(false, end);
+                });
+            }) { IsBackground = true, Name = "Auto" }.Start();
+        }
+
+        // ---------- check my game ----------
+        int gameRun;
+
+        void RunGame(int game)
+        {
+            int run = ++gameRun;
+            var parts = Games.Parts(game);
+            Action<bool> push = done =>
+            {
+                string rows = string.Join(",", parts.Select(p => "{\"name\":" + Js(p.Name) + ",\"r\":" + Js(p.Result) + "}"));
+                Page("nuGame({\"i\":" + game + ",\"done\":" + (done ? "true" : "false") + ",\"on\":" + (IsRunning() ? "true" : "false") + ",\"rows\":[" + rows + "]})");
+            };
+            push(false);
+            new Thread(() =>
+            {
+                Games.Check(parts, () => Ui(() => { if (run == gameRun) push(false); }));
+                Ui(() =>
+                {
+                    if (run != gameRun) return;
+                    push(true);
+                    Log("Game check: " + Games.Names[game] + ": " + string.Join(", ", parts.Select(p => p.Name + " " + (p.Result == SiteCheck.Ok ? "OK" : p.Result == SiteCheck.Blocked ? "BLOCKED" : "no answer"))));
+                });
+            }) { IsBackground = true }.Start();
+        }
+
+        // ---------- ping by region ----------
+        int regionRun;
+
+        void RunRegions()
+        {
+            int run = ++regionRun;
+            new Thread(() => Regions.Measure((names, ms) =>
+            {
+                string rows = string.Join(",", names.Select((n, i) => "[" + Js(n) + "," + Num(ms[i]) + "]"));
+                Ui(() => { if (run == regionRun) Page("nuRegions([" + rows + "])"); });
+            }, () => run != regionRun || exiting)) { IsBackground = true }.Start();
+        }
+
+        // ---------- live ping ----------
+        LivePing live;
+        PingOverlay overlay;
+        bool liveShown;   // the Live page is open
+
+        // Runs while the page or the overlay shows it, and not longer.
+        void UpdateLive()
+        {
+            bool want = (liveShown && Visible) || overlay != null;
+            if (want && live == null) live = new LivePing(p => Ui(() => { if (p == live) PushLive(); }));
+            else if (!want && live != null)
+            {
+                if (live.Average >= 0) Log("Live ping: average " + Math.Round(live.Average) + " ms, " + live.Spikes + " lag spikes, loss " + Num(live.Loss) + "%.");
+                live.Stop(); live = null;
+            }
+        }
+
+        void PushLive()
+        {
+            if (overlay != null) overlay.Show(live);
+            if (liveShown)
+                Page("nuLive({\"v\":[" + string.Join(",", live.Last.Select(Num)) + "],\"avg\":" + Num(live.Average) + ",\"loss\":" + Num(live.Loss) +
+                     ",\"spikes\":" + live.Spikes + ",\"usual\":" + Num(LivePing.Usual(live.Last)) + ",\"noserver\":" + (live.NoServer ? "true" : "false") + "})");
+        }
+
+        void SetOverlay(bool on)
+        {
+            if (on && overlay == null) { overlay = new PingOverlay(); overlay.Show(); }
+            else if (!on && overlay != null) { overlay.Close(); overlay = null; }
+            UpdateLive();
+            Page("nuOverlay(" + (overlay != null ? "true" : "false") + ")");
+        }
+
+        // ---------- updates ----------
+        Version newest;
+        bool updating;
+
+        void PushUpdate(string text)
+        {
+            Page("nuUpdate({\"ver\":" + Js(newest == null ? "" : newest.ToString()) + ",\"busy\":" + (updating ? "true" : "false") + ",\"text\":" + Js(text) + "})");
+        }
+
+        // Asks GitHub for the newest version number shortly after the start, then once a day.
+        void WatchUpdates()
+        {
+            new Thread(() =>
+            {
+                Thread.Sleep(15000);
+                while (!exiting)
+                {
+                    bool asked = false;
+                    try { var v = Updater.Latest(); asked = true; Ui(() => FoundVersion(v)); } catch { }
+                    Thread.Sleep(asked ? 24 * 3600 * 1000 : 10 * 60 * 1000);
+                }
+            }) { IsBackground = true, Name = "Updates" }.Start();
+        }
+
+        void FoundVersion(Version v)
+        {
+            if (v == null || v <= Updater.Current || v.Equals(newest)) return;
+            newest = v;
+            Log("Version " + v + " is available.");
+            PushUpdate("");
+        }
+
+        // The button: looks for a new version, or downloads and installs the one that was found.
+        void RunUpdate()
+        {
+            if (updating) return;
+            updating = true;
+            var v = newest;
+            PushUpdate(v == null ? "Looking for updates..." : "Downloading...");
+            new Thread(() =>
+            {
+                // The app's own folder: in Program Files only administrators can change the file before it runs.
+                string text = "", file = Path.Combine(appDir, "NetUnblock-Update.exe");
+                try
+                {
+                    if (v == null)
+                    {
+                        var found = Updater.Latest();
+                        Ui(() => FoundVersion(found));
+                        if (found == null || found <= Updater.Current) text = "You have the newest version";
+                    }
+                    else
+                    {
+                        Updater.Download(v, file, p => Ui(() => { if (updating) PushUpdate("Downloading " + p + "%"); }));
+                        Ui(() => { PushUpdate("Installing, NetUnblock restarts by itself..."); Log("Installing version " + v + "."); });
+                        Process.Start(new ProcessStartInfo(file, "/quiet") { UseShellExecute = false });
+                        Thread.Sleep(60000);   // the setup closes this app; still here means it did not work
+                        text = "The update did not install";
+                    }
+                }
+                catch (Exception ex)
+                {
+                    try { File.Delete(file); } catch { }
+                    text = "Update failed: " + ex.Message;
+                }
+                Ui(() => { updating = false; if (text != "") Log(text + "."); PushUpdate(text); });
+            }) { IsBackground = true, Name = "Update" }.Start();
+        }
+
+        // ---------- report ----------
+        // What is needed to help someone, without anything personal: no user name, addresses or network names.
+        string Report()
+        {
+            var sb = new StringBuilder();
+            string win = "";
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+                    win = "build " + k.GetValue("CurrentBuildNumber") + " (" + k.GetValue("DisplayVersion") + ")";
+            }
+            catch { }
+            sb.AppendLine("NetUnblock " + Updater.Current + " report");
+            sb.AppendLine("Windows: " + win);
+            sb.AppendLine("On: " + (IsRunning() ? "yes" : "no") + (ServiceRunning() ? " (starts with Windows)" : ""));
+            sb.AppendLine("Mode: " + ShortName(modeBox.SelectedIndex) + ", decoy distance " + DecoyHops);
+            sb.AppendLine("Discord fix: " + (discordBox.Checked ? "on" : "off") + ", Valorant fix: " + (riotBox.Checked ? "on" : "off"));
+            try { sb.AppendLine("Connection: " + string.Join(", ", ActiveAdapters().Select(n => n.NetworkInterfaceType + " (" + n.Description + ")"))); } catch { }
+            sb.AppendLine().AppendLine("Activity:");
+            foreach (var l in logLines.Skip(Math.Max(0, logLines.Count - 60))) sb.AppendLine(l);
+            string text = sb.ToString().Replace(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "%USERPROFILE%");
+            return System.Text.RegularExpressions.Regex.Replace(text, @"\b(?!127\.0\.0\.1\b)(\d{1,3}\.){3}\d{1,3}\b", "x.x.x.x");
+        }
+
+        void CopyReport()
+        {
+            bool ok = true;
+            try { Clipboard.SetDataObject(Report(), true, 5, 100); } catch { ok = false; }
+            Page("nuReport(" + (ok ? "true" : "false") + ")");
+        }
+
+        NetTest netTest;
+
+        // "full" = ping + speed, "ping" = ping only, "stop" = the sheet was closed
+        void RunNetTest(string what)
+        {
+            if (netTest != null) { netTest.Cancel(); netTest = null; }
+            if (what == "stop") return;
+            NetTest mine = null;
+            mine = new NetTest(
+                json => { try { BeginInvoke(new Action(() => { if (netTest == mine && web != null) web.Run("nuNet(" + json + ")"); })); } catch (InvalidOperationException) { } },
+                s => { try { Log(s); } catch (InvalidOperationException) { } });
+            netTest = mine;
+            new Thread(() => mine.Run(what == "full")) { IsBackground = true }.Start();
+        }
+
         void RunTests()
         {
             testBtn.Enabled = false;
             Log("Testing...");
             var t = new Thread(() =>
             {
-                string[] urls = { "https://www.reddit.com/", "https://store.steampowered.com/", "https://discord.com/", "https://sg-hyp-api.hoyoverse.com/", "https://www.google.com/" };
+                string[] urls = { "https://www.roblox.com/", "https://accounts.ea.com/", "https://store.steampowered.com/", "https://discord.com/", "https://sg-hyp-api.hoyoverse.com/", "https://www.google.com/" };
                 foreach (var u in urls)
                 {
                     var sw = Stopwatch.StartNew();
@@ -915,17 +1302,23 @@ namespace NetUnblock
         string[] Suffixes = DiscordSuffixes;
         public void SetSuffixes(string[] s) { Suffixes = s; }
         readonly byte[] cfIp;
-        readonly IPEndPoint[] upstreams;
+        volatile IPEndPoint[] upstreams;
         readonly Action<string> log;
-        Socket sock;
+        Socket sock, sock6;
         volatile bool running;
         public int Port = 53;
 
         public DiscordDns(string ip, string[] upstreamIps, Action<string> logger)
         {
             cfIp = IPAddress.Parse(ip).GetAddressBytes();
-            upstreams = upstreamIps.Select(u => new IPEndPoint(IPAddress.Parse(u), 53)).ToArray();
+            SetUpstreams(upstreamIps);
             log = logger;
+        }
+
+        public void SetUpstreams(string[] ips)
+        {
+            IPAddress a;
+            upstreams = ips.Where(u => IPAddress.TryParse(u, out a)).Select(u => new IPEndPoint(IPAddress.Parse(u), 53)).ToArray();
         }
 
         public bool Running { get { return running; } }
@@ -945,8 +1338,16 @@ namespace NetUnblock
                 return false;
             }
             running = true;
-            var t = new Thread(Loop) { IsBackground = true, Name = "DiscordDns" };
+            var t = new Thread(() => Loop(sock)) { IsBackground = true, Name = "DiscordDns" };
             t.Start();
+            try
+            {
+                sock6 = new Socket(AddressFamily.InterNetworkV6, SocketType.Dgram, ProtocolType.Udp);
+                sock6.IOControl(-1744830452, new byte[] { 0 }, null);
+                sock6.Bind(new IPEndPoint(IPAddress.IPv6Loopback, Port));
+                new Thread(() => Loop(sock6)) { IsBackground = true, Name = "DiscordDns6" }.Start();
+            }
+            catch { }   // no IPv6 on this PC
             return true;
         }
 
@@ -954,26 +1355,28 @@ namespace NetUnblock
         {
             running = false;
             try { sock.Close(); } catch { }
+            try { if (sock6 != null) sock6.Close(); } catch { }
         }
 
-        void Loop()
+        void Loop(Socket sock)
         {
             var buf = new byte[4096];
             while (running)
             {
-                EndPoint from = new IPEndPoint(IPAddress.Any, 0);
+                EndPoint from = new IPEndPoint(sock.AddressFamily == AddressFamily.InterNetworkV6 ? IPAddress.IPv6Any : IPAddress.Any, 0);
                 int n;
                 try { n = sock.ReceiveFrom(buf, ref from); }
                 catch { if (running) continue; else break; }
                 var pkt = new byte[n];
                 Array.Copy(buf, pkt, n);
                 var client = from;
-                ThreadPool.QueueUserWorkItem(delegate { Handle(pkt, client); });
+                ThreadPool.QueueUserWorkItem(delegate { Handle(sock, pkt, client); });
             }
         }
 
-        void Handle(byte[] pkt, EndPoint client)
+        void Handle(Socket sock, byte[] pkt, EndPoint client)
         {
+            var upstreams = this.upstreams;
             try
             {
                 int qend; ushort qtype;
@@ -1011,6 +1414,7 @@ namespace NetUnblock
                             if (!upstreams.Any(x => x.Address.Equals(rip))) continue;
                             var resp = new byte[m];
                             Array.Copy(rbuf, resp, m);
+                            if (rangeBlocked) try { ReplaceBlocked(resp); } catch { }
                             sock.SendTo(resp, client);
                             return;
                         }
@@ -1018,6 +1422,65 @@ namespace NetUnblock
                 }
             }
             catch { }
+        }
+
+        // Some networks drop a whole block of Cloudflare addresses (162.159.x.x): Discord, X, Medium, Vimeo, Quora...
+        // Every Cloudflare address serves every Cloudflare site, so swap those for one that works here.
+        volatile bool rangeBlocked;
+
+        static bool Reachable(string ip)
+        {
+            using (var s = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp))
+                try
+                {
+                    var ar = s.BeginConnect(IPAddress.Parse(ip), 443, null, null);
+                    return ar.AsyncWaitHandle.WaitOne(3000) && s.Connected;
+                }
+                catch { return false; }
+        }
+
+        // Runs on every new network; nothing is swapped where the addresses work.
+        public void CheckRange()
+        {
+            new Thread(() =>
+            {
+                bool blocked = !Reachable("162.159.140.229") && !Reachable("162.159.152.4") && Reachable(new IPAddress(cfIp).ToString());
+                if (blocked && !rangeBlocked) log("This network blocks part of Cloudflare; sites there (X, Medium, Vimeo...) now use a working address.");
+                bool changed = blocked != rangeBlocked;
+                rangeBlocked = blocked;
+                if (changed && Changed != null) Changed();
+            }) { IsBackground = true }.Start();
+        }
+        public Action Changed;
+
+        static int SkipName(byte[] p, int o)
+        {
+            while (p[o] != 0) { if ((p[o] & 0xC0) == 0xC0) return o + 2; o += p[o] + 1; }
+            return o + 1;
+        }
+
+        void Swap(byte[] p, int o) { if (p[o] == 162 && p[o + 1] == 159) Array.Copy(cfIp, 0, p, o, 4); }
+
+        void ReplaceBlocked(byte[] p)
+        {
+            int o = 12;
+            for (int q = (p[4] << 8) | p[5]; q > 0; q--) o = SkipName(p, o) + 4;
+            for (int n = (p[6] << 8) | p[7]; n > 0; n--)
+            {
+                o = SkipName(p, o);
+                int type = (p[o] << 8) | p[o + 1], len = (p[o + 8] << 8) | p[o + 9], end = o + 10 + len;
+                o += 10;
+                if (type == 1 && len == 4) Swap(p, o);
+                else if (type == 65)   // HTTPS record: browsers also read addresses from its "ipv4hint" (key 4)
+                    for (int k = SkipName(p, o + 2); k + 4 <= end; )
+                    {
+                        int key = (p[k] << 8) | p[k + 1], l = (p[k + 2] << 8) | p[k + 3];
+                        k += 4;
+                        if (key == 4) for (int i = k; i + 4 <= k + l && i + 4 <= end; i += 4) Swap(p, i);
+                        k += l;
+                    }
+                o = end;
+            }
         }
 
         bool IsDiscord(string name)
@@ -1064,6 +1527,62 @@ namespace NetUnblock
         }
     }
 
+    // Measures how many hops away the network's filter is. It sends small web requests that name a blocked
+    // site, each with a longer lifetime (TTL). The first one that gets an answer (a block page or a reset)
+    // shows the distance. The same with a harmless name shows where the real server is, for comparison.
+    // The OPTIONS method is used because the engine does not touch it.
+    internal static class FilterProbe
+    {
+        const int MaxHops = 12;
+        static readonly string[] Names = { "store.steampowered.com", "gosredirector.ea.com", "sg-hyp-api.hoyoverse.com", "discord.com" };
+
+        public static int Distance()
+        {
+            for (int round = 0; round < 3; round++)
+            {
+                int server = First("example.com");
+                foreach (var name in Names)
+                {
+                    int filter = First(name);
+                    if (filter > 0 && server > 0 && filter < server) return filter;
+                }
+                if (server > 0) return 0;   // the connection works and nothing on the way answers: no filter found
+                Thread.Sleep(5000);         // a fresh connection may need a moment
+            }
+            return 0;
+        }
+
+        // Smallest TTL that gets an answer. The next one must agree, so one stray reset cannot mislead.
+        static int First(string name)
+        {
+            var hit = new bool[MaxHops + 2];
+            var ts = Enumerable.Range(1, MaxHops + 1).Select(h => new Thread(() => { hit[h] = Answered(name, h) || Answered(name, h); }) { IsBackground = true }).ToArray();
+            foreach (var t in ts) t.Start();
+            foreach (var t in ts) t.Join(12000);
+            for (int h = 1; h <= MaxHops; h++) if (hit[h] && hit[h + 1]) return h;
+            return 0;
+        }
+
+        static bool Answered(string name, int ttl)
+        {
+            try
+            {
+                using (var s = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp))
+                {
+                    var ar = s.BeginConnect(IPAddress.Parse("104.16.0.1"), 2053, null, null);
+                    if (!ar.AsyncWaitHandle.WaitOne(3000)) return false;
+                    s.EndConnect(ar);
+                    s.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.IpTimeToLive, ttl);
+                    s.ReceiveTimeout = 1200;
+                    s.Send(Encoding.ASCII.GetBytes("OPTIONS / HTTP/1.1\r\nHost: " + name + "\r\n\r\n"));
+                    try { return s.Receive(new byte[16]) > 0; }
+                    catch (SocketException e) { return e.SocketErrorCode == SocketError.ConnectionReset || e.SocketErrorCode == SocketError.ConnectionAborted; }
+                }
+            }
+            catch { return false; }
+        }
+    }
+
     // Hosts ui\index.html. Only this class touches WebView2, so the app still starts without it.
     internal class WebUi : IDisposable
     {
@@ -1071,7 +1590,9 @@ namespace NetUnblock
         readonly string dir;
         readonly Action<string> onMessage;
         readonly Action<string> onFail;
+        readonly System.Windows.Forms.Timer health = new System.Windows.Forms.Timer { Interval = 4000 };
         bool ready, active = true;
+        int checks, reloads;
 
         public static bool Available(string uiDir)
         {
@@ -1084,6 +1605,7 @@ namespace NetUnblock
             dir = uiDir; onMessage = message; onFail = fail;
             view = new Microsoft.Web.WebView2.WinForms.WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(5, 3, 7) };
             form.Controls.Add(view);
+            health.Tick += delegate { CheckHealth(); };
             Init();
         }
 
@@ -1105,7 +1627,14 @@ namespace NetUnblock
                 c.SetVirtualHostNameToFolderMapping("netunblock.app", dir, Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind.Allow);
                 c.WebMessageReceived += (s, e) => { string m = null; try { m = e.TryGetWebMessageAsString(); } catch { } if (m != null) onMessage(m); };
                 c.NewWindowRequested += (s, e) => { e.Handled = true; };
-                c.ProcessFailed += (s, e) => { if (e.ProcessFailedKind == Microsoft.Web.WebView2.Core.CoreWebView2ProcessFailedKind.BrowserProcessExited) onFail("browser process exited"); };
+                // The page's own process can crash or hang (sleep, graphics driver reset): load the page again.
+                c.ProcessFailed += (s, e) =>
+                {
+                    if (e.ProcessFailedKind == Microsoft.Web.WebView2.Core.CoreWebView2ProcessFailedKind.BrowserProcessExited) onFail("browser process exited");
+                    else if (e.ProcessFailedKind == Microsoft.Web.WebView2.Core.CoreWebView2ProcessFailedKind.RenderProcessExited ||
+                             e.ProcessFailedKind == Microsoft.Web.WebView2.Core.CoreWebView2ProcessFailedKind.RenderProcessUnresponsive) view.BeginInvoke(new Action(Reload));
+                };
+                c.NavigationCompleted += (s, e) => { if (!e.IsSuccess) view.BeginInvoke(new Action(Reload)); else Watch(); };
                 c.Navigate("https://netunblock.app/index.html");
                 ready = true;
             }
@@ -1125,14 +1654,53 @@ namespace NetUnblock
             try
             {
                 var c = view.CoreWebView2;
-                if (on) { view.Visible = true; if (c.IsSuspended) c.Resume(); }
-                else { view.Visible = false; c.TrySuspendAsync(); }
+                // Resume even when not marked suspended: a suspend asked for a moment ago may still be on its way.
+                if (on) { view.Visible = true; try { c.Resume(); } catch { } Watch(); }
+                else { health.Stop(); view.Visible = false; Suspend(); }
             }
             catch { }
         }
 
+        async void Suspend()
+        {
+            try
+            {
+                await view.CoreWebView2.TrySuspendAsync();
+                if (active && view.CoreWebView2.IsSuspended) view.CoreWebView2.Resume();   // shown again meanwhile
+            }
+            catch { }
+        }
+
+        // After the page loads or the window is shown, check a few times that the animation really runs.
+        void Watch() { checks = 0; health.Stop(); health.Start(); }
+
+        async void CheckHealth()
+        {
+            if (!ready || !active || ++checks > 3) { health.Stop(); return; }
+            string r = null;
+            try
+            {
+                var ask = view.CoreWebView2.ExecuteScriptAsync("window.nuHealth?nuHealth():'missing'");
+                if (await System.Threading.Tasks.Task.WhenAny(ask, System.Threading.Tasks.Task.Delay(3000)) == ask) r = ask.Result;
+            }
+            catch { }
+            if (!active) return;
+            if (r == "\"ok\"") { reloads = 0; return; }
+            // A slow PC may still be painting the first scene: only reload for that on the last check.
+            if (r == "\"scene\"" && checks < 3) return;
+            Reload();
+        }
+
+        void Reload()
+        {
+            if (!ready || reloads >= 3) return;
+            reloads++;
+            try { view.CoreWebView2.Navigate("https://netunblock.app/index.html?r=" + reloads); } catch { }
+        }
+
         public void Dispose()
         {
+            health.Stop();
             try { if (view.Parent != null) view.Parent.Controls.Remove(view); view.Dispose(); } catch { }
         }
     }
@@ -1223,7 +1791,7 @@ namespace NetUnblock
         [STAThread]
         static void Main()
         {
-            ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
+            ServicePointManager.SecurityProtocol = (SecurityProtocolType)SiteCheck.Tls;
             // The WebView2 libraries live in ui\ next to the page.
             AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
             {

@@ -412,6 +412,78 @@
   #logs .lines::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px}
   #logs .lbtn{margin-top:12px;align-self:flex-start;padding:8px 16px;border-radius:8px;border:1px solid color-mix(in srgb,var(--ac,#ffb3c8) 60%,transparent);color:#fff;cursor:pointer;font-size:12px;letter-spacing:2px;transition:background .3s}
   #logs .lbtn:hover{background:color-mix(in srgb,var(--ac,#ffb3c8) 20%,transparent)}
+
+  /* network test sheet */
+  .tb i.nt svg{vertical-align:-1px}
+  #net{font-variant-numeric:tabular-nums}
+  #net b{font-weight:600;color:#fff}
+  #net small{display:block;font-size:10.5px;color:rgba(255,255,255,.6);margin-top:2px}
+  #net .nbig{text-align:center}
+  #net .nbig b{font-size:58px;line-height:1}
+  #net .nbars{height:64px;margin:16px 0;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid rgba(255,255,255,.12)}
+  #net .nbars i{flex:1;max-width:8px;background:var(--ac,#ffb3c8);border-radius:2px 2px 0 0;min-height:3px}
+  #net .nbars i.lost{height:100%;background:#ff4d5a;opacity:.55}
+  #net .ngrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  #net .ngrid>div{grid-column:span 2;background:rgba(255,255,255,.05);border-radius:10px;padding:10px 6px;text-align:center}
+  #net .ngrid>.nw{grid-column:span 3}
+  #net .ngrid b{font-size:21px}
+  #net .nverdict{min-height:54px;margin-top:14px;font-size:13px;line-height:1.4;text-align:center}
+  #net .nverdict.l0{color:#8fe3a8}#net .nverdict.l1{color:#ffd27a}#net .nverdict.l2{color:#ff9a9a}
+  #net.busy .nverdict{color:rgba(255,255,255,.7)}
+  #net .nbtns{margin-top:auto;display:flex;gap:10px}
+  #net .lbtn{flex:1;text-align:center;padding:10px 0;border-radius:8px;border:1px solid color-mix(in srgb,var(--ac,#ffb3c8) 60%,transparent);cursor:pointer;font-size:12px;letter-spacing:2px;transition:background .3s,opacity .3s}
+  #net .lbtn:hover{background:color-mix(in srgb,var(--ac,#ffb3c8) 20%,transparent)}
+  #net.busy .lbtn[data-a=ping],#net.busy.full .lbtn{opacity:.4;pointer-events:none}
+  #net .nnote{margin-top:8px;font-size:10.5px;color:rgba(255,255,255,.5);text-align:center}
+
+  /* pages of the network sheet */
+  .good{--st:#8fe3a8}.mid{--st:#ffd27a}.bad{--st:#ff9a9a}.wait{--st:rgba(255,255,255,.45)}
+  #net .ntabs{display:flex;gap:4px;margin-bottom:14px}
+  #net .ntabs span{flex:1;text-align:center;padding:8px 0;font-size:10.5px;letter-spacing:1.5px;border-radius:8px;color:rgba(255,255,255,.6);cursor:pointer;transition:background .25s,color .25s}
+  #net .ntabs span:hover{color:#fff}
+  #net .ntabs .cur{color:#fff;background:color-mix(in srgb,var(--ac,#ffb3c8) 26%,transparent)}
+  #net .npane{display:none;flex:1;min-height:0;flex-direction:column}
+  #net .npane.cur{display:flex}
+  #net .nbig b{font-size:46px}
+  #net .lnow.good,#net .lnow.mid,#net .lnow.bad{color:var(--st)}
+  #net .lgraph{width:100%;height:120px;margin-top:14px;border-bottom:1px solid rgba(255,255,255,.12)}
+  #net .lgraph rect{fill:var(--ac,#ffb3c8)}#net .lgraph rect.s{fill:#ff4d5a}
+  #net .lspan{display:flex;justify-content:space-between;font-size:10px;color:rgba(255,255,255,.5);margin:4px 0 14px}
+  #net .lover{margin-top:14px;gap:14px}
+  #net .rlist{display:flex;flex-direction:column;gap:2px}
+  #net .rrow{display:flex;align-items:center;gap:10px;height:25px;font-size:12.5px}
+  #net .rrow span{width:78px}#net .rrow.best span{font-weight:700}
+  #net .rrow i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.07)}
+  #net .rrow u{display:block;height:100%;border-radius:3px;background:var(--st);transition:width .4s}
+  #net .rrow b{width:54px;text-align:right;font-size:12.5px}
+  #net .glist{flex:1;overflow-y:auto;margin-right:-8px;padding-right:8px}
+  #net .glist::-webkit-scrollbar{width:6px}#net .glist::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px}
+  #net .grow{border-bottom:1px solid rgba(255,255,255,.07)}
+  #net .gname{display:flex;justify-content:space-between;gap:10px;padding:10px 4px;font-size:13px;cursor:pointer;transition:color .2s}
+  #net .gname:hover{color:var(--ac,#ffb3c8)}
+  #net .gname em{font-style:normal;font-size:11.5px;color:var(--st)}
+  #net .gres{display:none;padding:0 4px 10px 12px;font-size:12px}
+  #net .grow.open .gres{display:block}
+  #net .gres div{display:flex;justify-content:space-between;padding:3px 0;color:rgba(255,255,255,.75)}
+  #net .gres b{color:var(--st);font-size:12px}
+  #net .gres p{margin:6px 0 0;font-size:11.5px;line-height:1.4;color:rgba(255,255,255,.6)}
+  /* Auto mode row */
+  .mauto{display:flex;align-items:center;gap:14px;padding:11px 12px;border-radius:10px;cursor:pointer;margin-bottom:6px;font-family:"Segoe UI",sans-serif;
+    background:color-mix(in srgb,var(--ac) 22%,transparent);transition:background .3s}
+  .mauto:hover{background:color-mix(in srgb,var(--ac) 32%,transparent)}
+  .mauto b{font-size:22px;font-weight:600;width:24px;text-align:center;color:var(--ac)}
+  .mauto span{font-size:15px;color:#fff}
+  .mauto small{display:block;font-size:11px;color:rgba(255,255,255,.7);margin-top:2px}
+  .mauto.run b{animation:mauto 1s ease-in-out infinite alternate}
+  @keyframes mauto{to{opacity:.25}}
+  /* update row, report button */
+  .aup{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;color:rgba(255,255,255,.65)}
+  .aup b{font-size:11px;font-weight:600;letter-spacing:1px;color:#fff;cursor:pointer;white-space:nowrap}
+  .aup.new b{background:color-mix(in srgb,var(--ac,#ffb3c8) 45%,#000);padding:7px 12px;border-radius:8px}
+  .aup.busy b{pointer-events:none;opacity:.5}
+  .tb i.up{color:#8fe3a8}
+  #logs .nbtns{display:flex;gap:10px}
+  #logs .nbtns .lbtn{flex:1;text-align:center}
 </style>
 </head>
 <body>
@@ -473,7 +545,7 @@
             <div class="note mnote">Works for most games and apps. Start here.</div>
           </div>
         </div>
-        <div class="foot"><span><span class="dot"></span><span data-on="ONLINE" data-off="RESTING">ONLINE</span></span><span>v1.5</span></div>
+        <div class="foot"><span><span class="dot"></span><span data-on="ONLINE" data-off="RESTING">ONLINE</span></span><span class="ver"></span></div>
       </div>
           </div>
     <div class="name">2 · Title Screen</div>
@@ -514,7 +586,7 @@
     <div class="win" id="w5">
       <canvas class="bg" data-fx="redmoon"></canvas>
       <div class="tb"><span>NetUnblock</span><span>–✕</span></div>
-      <div class="vt">NETUNBLOCK<small>v1.5</small></div>
+      <div class="vt">NETUNBLOCK<small class="ver"></small></div>
       <div class="moonsw" onclick="tog('w5')"><div class="ring"></div><div class="clip"><div class="ecl"></div></div></div>
       <div class="awake"><b class="sx" data-on="THE MOON IS AWAKE" data-off="ECLIPSE">THE MOON IS AWAKE</b><span class="seal" data-mode-open><i>5</i><span>FIXED TTL</span></span></div>
       <div class="rope2"></div><div class="shide" style="left:16px"></div><div class="shide" style="left:258px;animation-delay:-1s"></div>
@@ -714,7 +786,7 @@ const LW=370,LH=580;
 const sm=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
 const mixc=(a,b,f)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];
 function mk(w,h){const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,h);return [c,c.getContext('2d')]}
-const IMG={};function loadImg(k){return IMG[k]||(IMG[k]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=PHOTO[k]}))}
+const IMG={};function loadImg(k){return IMG[k]||(IMG[k]=new Promise((r,no)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>{delete IMG[k];no(new Error('image '+k))};i.src=PHOTO[k]}))}
 function lut(stops){const L=new Uint8ClampedArray(768);const s=stops.map(([p,h])=>[p,hex(h)]);
   for(let i=0;i<256;i++){const v=i/255;let k=0;while(k<s.length-2&&v>s[k+1][0])k++;const [p0,c0]=s[k],[p1,c1]=s[k+1];const f=Math.min(1,Math.max(0,(v-p0)/(p1-p0)));for(let j=0;j<3;j++)L[i*3+j]=c0[j]+(c1[j]-c0[j])*f}return L}
 function kuwa(d,w,h,r){const W1=w+1,N=W1*(h+1);const SR=new Float64Array(N),SG=new Float64Array(N),SB=new Float64Array(N),SQ=new Float64Array(N);
@@ -845,7 +917,8 @@ const TEX={};function themeTex(key){if(TEX[key])return TEX[key];const P=THEMES[k
 
 /* ---------- one live scene on one canvas ---------- */
 async function photoScene(c,key,api){
-  const w=Math.round(c.clientWidth*2),h=Math.round(c.clientHeight*2);const L=await processTheme(key,w,h);const P=THEMES[key],T=themeTex(key);
+  const w=Math.round(c.clientWidth*2),h=Math.round(c.clientHeight*2);if(w<2||h<2)throw new Error('not laid out yet');
+  let L;try{L=await processTheme(key,w,h)}catch(e){delete CACHE[key+'@'+w];throw e}const P=THEMES[key],T=themeTex(key);
   c.width=w;c.height=h;const x=c.getContext('2d');const SET=()=>x.setTransform(w/LW,0,0,h/LH,0,0);SET();const rh=h/LH;
   seed=21;const clouds=P.clouds.map((cl,i)=>({img:T.clouds[i],x:R(-cl.w*.4,LW-cl.w*.6),y:cl.y,w:cl.w,h:cl.h,v:cl.v,b:R(0,6)}));
   seed=31;const stars=P.stars?[...Array(P.stars)].map(()=>({x:R(0,LW),y:R(0,P.starMaxY),r:R(.4,1.2),p:R(0,6),s:R(.6,2)})).filter(s=>Math.hypot(s.x-P.light[0],s.y-P.light[1])>(P.moonR||30)+10):[];
@@ -1057,13 +1130,21 @@ const LOOPS=[];
 const DEF={poster:'ember',pixelsea:'dusk',pixellake:'night'};
 // a scene is only built when its window is first shown, and only drawn while it is on screen
 const VIS=new IntersectionObserver(es=>es.forEach(e=>{const w=e.target;w._vis=e.isIntersecting;if(e.isIntersecting&&w._start&&!w._started)w._start()}));
-document.querySelectorAll('canvas.bg[data-fx]').forEach(c=>{const ent={c,win:c.closest('.win'),api:null};LOOPS.push(ent);ent.win._api=null;
-  ent.win._start=()=>{ent.win._started=true;const api={win:ent.win};photoScene(c,DEF[c.dataset.fx]||c.dataset.fx,api).then(()=>{ent.api=api;ent.win._api=api;c.classList.add('ready')})};VIS.observe(ent.win)});
+document.querySelectorAll('canvas.bg[data-fx]').forEach(c=>{const ent={c,win:c.closest('.win'),api:null,bad:0};LOOPS.push(ent);ent.win._api=null;
+  ent.win._start=()=>{ent.win._started=true;const api={win:ent.win};photoScene(c,DEF[c.dataset.fx]||c.dataset.fx,api).then(()=>{ent.api=api;ent.win._api=api;ent.bad=0;c.classList.add('ready')})
+    // could not be built (window still hidden, image not decoded, out of memory): try again shortly
+    .catch(e=>{ent.tries=(ent.tries||0)+1;setTimeout(()=>{ent.win._started=false;if(ent.win._vis)ent.win._start()},Math.min(5000,250*ent.tries))})};VIS.observe(ent.win)});
 // window.NU_FPS caps the frame rate (the app uses 30, like anime's limited frame rate; halves the CPU)
-let lastT=0,accT=0;function frame(t){let dt=t-(lastT||t);lastT=t;if(window.NU_FPS){accT+=dt;if(accT<1000/window.NU_FPS-3){requestAnimationFrame(frame);return}dt=accT;accT=0}dt=Math.min(50,dt);const asleep=w=>w.classList.contains('tray')||w._vis===false;
+let lastT=0,accT=0,lastF=performance.now();
+// the next frame is booked first and every scene is guarded, so one error can never stop the animation for good
+function frame(t){requestAnimationFrame(frame);lastF=performance.now();try{tick(t)}catch(e){}}
+function tick(t){let dt=t-(lastT||t);lastT=t;if(window.NU_FPS){accT+=dt;if(accT<1000/window.NU_FPS-3)return;dt=accT;accT=0}dt=Math.min(50,dt);const asleep=w=>w.classList.contains('tray')||w._vis===false;
   // a window in the tray (or scrolled away) draws nothing at all, so it costs no CPU
-  LOOPS.forEach(e=>{if(e.api&&!asleep(e.win))e.api.step(dt)});
-  FIRES.forEach(F=>{if(asleep(F.win)||F.win.classList.contains('noanim'))return;const off=F.win.classList.contains('off');if(F.keep&&off)return;F.sim.step(dt,F.on()&&!(off&&!F.keep),F.wind)});requestAnimationFrame(frame)}
+  LOOPS.forEach(e=>{if(!e.api||asleep(e.win))return;
+    try{e.api.step(dt);e.bad=0}catch(err){e.c.getContext('2d').restore();if(++e.bad>30){e.bad=0;e.api=null;e.win._started=false;e.win._start()}}});
+  FIRES.forEach(F=>{if(asleep(F.win)||F.win.classList.contains('noanim'))return;const off=F.win.classList.contains('off');if(F.keep&&off)return;try{F.sim.step(dt,F.on()&&!(off&&!F.keep),F.wind)}catch(err){}})}
+// asked by the app a few seconds after the window is shown: 'ok', or what is wrong (the app then reloads the page)
+window.nuHealth=()=>{const e=LOOPS.find(e=>e.win._vis);if(performance.now()-lastF>2000)return 'loop';return e&&!e.api?'scene':'ok'};
 requestAnimationFrame(frame);
 
 /* ===== app bridge: the window talks to NetUnblock.exe through WebView2 messages ===== */
@@ -1089,7 +1170,7 @@ lan=el=>{if(el.dataset.opt)post('opt:'+el.dataset.opt+':'+(el.classList.contains
 setMode=(win,i)=>post('mode:'+MODES[i][0]);
 animToggle=el=>post('anim:'+(el.classList.contains('on')?1:0));
 
-window.nuState=s=>{S=Object.assign(S,s);
+window.nuState=s=>{S=Object.assign(S,s);if(S.ver)document.querySelectorAll('.ver').forEach(e=>e.textContent='v'+S.ver);
   document.querySelectorAll('.win').forEach(w=>{
     _setMode(w,Math.max(0,MODES.findIndex(m=>+m[0]===S.mode)));
     if(w.classList.contains('off')===S.on)_tog(w.id);
@@ -1103,11 +1184,13 @@ window.nuLog=line=>{const d=document.createElement('div');d.textContent=line;log
 // title bar: theme, minimize, close (to tray); drag the window by the bar
 document.querySelectorAll('.win').forEach(w=>{const tr=w.querySelector('.trayov');if(tr)tr.remove();
   const tb=w.querySelector('.tb');const b=tb.querySelector('span:last-child');
-  b.innerHTML='<i class="th" title="Theme">◐</i><i class="mn" title="Minimize">–</i><i class="cx" title="Close to tray">✕</i>';
+  b.innerHTML='<i class="up" title="Update available" style="display:none">⬆</i><i class="nt" title="Network and games"><svg viewBox="0 0 14 12" width="13" height="11"><path d="M1 12V8.5h2V12zM5 12V5.5h2V12zM9 12V1h2v11z" fill="currentColor"/></svg></i><i class="th" title="Theme">◐</i><i class="mn" title="Minimize">–</i><i class="cx" title="Close to tray">✕</i>';
+  b.querySelector('.nt').onclick=e=>{e.stopPropagation();openNet()};
+  b.querySelector('.up').onclick=e=>{e.stopPropagation();openThemes()};
   b.querySelector('.th').onclick=e=>{e.stopPropagation();openThemes()};
   b.querySelector('.mn').onclick=e=>{e.stopPropagation();post('min')};
   b.querySelector('.cx').onclick=e=>{e.stopPropagation();post('close')};
-  tb.addEventListener('mousedown',e=>{if(e.button===0&&e.target.tagName!=='I')post('drag')})});
+  tb.addEventListener('mousedown',e=>{if(e.button===0&&!e.target.closest('i'))post('drag')})});
 
 // links that open app windows or run checks
 document.querySelectorAll('.foot span, #w2 .menu > div').forEach(el=>{const t=el.textContent.trim().toLowerCase();
@@ -1115,18 +1198,87 @@ document.querySelectorAll('.foot span, #w2 .menu > div').forEach(el=>{const t=el
   else if(t==='read before use')el.addEventListener('click',()=>post('guide'));
   else if(t==='support')el.addEventListener('click',()=>post('support'))});
 
+// Auto mode: first row of every layout's mode screen
+document.querySelectorAll('.msheet').forEach(sh=>{const d=document.createElement('div');d.className='mauto';
+  d.innerHTML='<b>A</b><div><span>Find the best mode</span><small>Tests the modes and picks the one that works here.</small></div>';
+  d.onclick=()=>post('auto');sh.insertBefore(d,sh.querySelector('.mrow'))});
+window.nuAuto=r=>document.querySelectorAll('.mauto').forEach(d=>{d.classList.toggle('run',r.running);d.querySelector('span').textContent=r.running?'Finding the best mode':'Find the best mode';d.querySelector('small').textContent=r.text});
+window.nuAutoOpen=()=>document.querySelectorAll('.win').forEach(w=>w.classList.add('msel'));
+
 // shared sheets
 const mk=(id,html)=>{const d=document.createElement('div');d.className='appsheet';d.id=id;d.innerHTML=html;document.body.appendChild(d);d.querySelector('.mx').onclick=()=>d.classList.remove('open');return d};
 const themes=mk('themes','<div class="mh"><span>Theme</span><i class="mx">✕</i></div><div class="tgrid"></div>'+
   '<div class="arow"><div>Animations<small>Turn off to keep the scene still</small></div><div class="sw2"></div></div>'+
-  '<div class="alink"><span data-a="log">ACTIVITY</span><span data-a="test">TEST SITES</span><span data-a="guide">READ BEFORE USE</span></div>');
-const logs=mk('logs','<div class="mh"><span>Activity</span><i class="mx">✕</i></div><div class="lines"></div><div class="lbtn">TEST SITES</div>');
+  '<div class="aup"><span></span><b></b></div><div class="alink"><span data-a="log">ACTIVITY</span><span data-a="test">TEST SITES</span><span data-a="net">NETWORK</span><span data-a="guide">GUIDE</span></div>');
+const logs=mk('logs','<div class="mh"><span>Activity</span><i class="mx">✕</i></div><div class="lines"></div><div class="nbtns"><div class="lbtn" data-a="test">TEST SITES</div><div class="lbtn" data-a="report">COPY REPORT</div></div>');
 const logLines=logs.querySelector('.lines'),arow=themes.querySelector('.arow');
-logs.querySelector('.lbtn').onclick=()=>post('test');
+logs.querySelector('[data-a=test]').onclick=()=>post('test');
+const rep=logs.querySelector('[data-a=report]');rep.onclick=()=>post('report');
+window.nuReport=ok=>{rep.textContent=ok?'COPIED ✓':'TRY AGAIN';setTimeout(()=>rep.textContent='COPY REPORT',2000)};
 arow.onclick=()=>post('anim:'+(S.anim?0:1));
 themes.querySelector('[data-a=log]').onclick=()=>{themes.classList.remove('open');openSheet(logs)};
 themes.querySelector('[data-a=test]').onclick=()=>{themes.classList.remove('open');openSheet(logs);post('test')};
+themes.querySelector('[data-a=net]').onclick=()=>{themes.classList.remove('open');openNet()};
 themes.querySelector('[data-a=guide]').onclick=()=>post('guide');
+// network test: ping, jitter, loss and speed; the app measures, this only draws
+const net=mk('net','<div class="mh"><span>Network</span><i class="mx">✕</i></div>'+
+  '<div class="ntabs"><span data-t="test">TEST</span><span data-t="live">LIVE</span><span data-t="regions">REGIONS</span><span data-t="games">GAMES</span></div>'+
+  '<div class="npane" data-p="test"><div class="nbig"><b data-n="ping">–</b><small>ms ping</small></div><div class="nbars"></div>'+
+  '<div class="ngrid"><div><b data-n="jitter">–</b><small>jitter, ms</small></div><div><b data-n="loss">–</b><small>packet loss, %</small></div><div><b data-n="loaded">–</b><small>ping when busy, ms</small></div>'+
+  '<div class="nw"><b data-n="down">–</b><small>download, Mbps</small></div><div class="nw"><b data-n="up">–</b><small>upload, Mbps</small></div></div>'+
+  '<div class="nverdict"></div><div class="nbtns"><div class="lbtn" data-a="full">SPEED TEST</div><div class="lbtn" data-a="ping">PING ONLY</div></div><div class="nnote">The speed test uses up to 120 MB of data.</div></div>'+
+  '<div class="npane" data-p="live"><div class="nbig"><b class="lnow">–</b><small>ms right now</small></div><svg class="lgraph" viewBox="0 0 120 60" preserveAspectRatio="none"></svg><div class="lspan"><span>1 min ago</span><span>now</span></div>'+
+  '<div class="ngrid"><div><b data-l="avg">–</b><small>average, ms</small></div><div><b data-l="spikes">–</b><small>lag spikes</small></div><div><b data-l="loss">–</b><small>packet loss, %</small></div></div>'+
+  '<div class="arow lover"><div>Show over games<small>Small graph in the top right corner. Needs the game in borderless or windowed mode.</small></div><div class="sw2"></div></div></div>'+
+  '<div class="npane" data-p="regions"><div class="rlist"></div><div class="nnote">Ping to data centers in each city. Your game may use a different one.</div><div class="nbtns"><div class="lbtn" data-a="regions">TEST AGAIN</div></div></div>'+
+  '<div class="npane" data-p="games"><div class="glist"></div></div>');
+const nq=s=>net.querySelector(s);let netBusy=false;
+// a speed test may replace the ping check that runs when the sheet opens
+const netGo=k=>{if(netBusy&&!(k==='full'&&netBusy==='ping'))return;netBusy=k;net.classList.add('busy');net.classList.toggle('full',k==='full');post('net:'+k)};
+nq('[data-a=full]').onclick=()=>netGo('full');nq('[data-a=ping]').onclick=()=>netGo('ping');
+const esc=t=>{const d=document.createElement('div');d.textContent=t;return d.innerHTML};
+// one page at a time; each starts its own check when opened, and live ping runs only while its page is open
+let tab='',regionsAt=0;
+function showTab(t){if(tab==='test'&&t!=='test'){netBusy=false;net.classList.remove('busy');post('net:stop')}
+  if(tab==='live'&&t!=='live')post('live:0');
+  tab=t;net.querySelectorAll('[data-t]').forEach(e=>e.classList.toggle('cur',e.dataset.t===t));
+  if(t)net.querySelectorAll('.npane').forEach(e=>e.classList.toggle('cur',e.dataset.p===t));
+  if(t==='test')netGo('ping');else if(t==='live')post('live:1');else if(t==='regions'&&Date.now()-regionsAt>60000)goRegions()}
+net.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{if(tab!==e.dataset.t)showTab(e.dataset.t)});
+nq('.mx').onclick=()=>{net.classList.remove('open');showTab('')};
+function openNet(t){openSheet(net);showTab(t||'test')}
+// regions
+function goRegions(){regionsAt=Date.now();post('regions')}
+nq('[data-a=regions]').onclick=goRegions;
+const pc=v=>v<0?'bad':v<=80?'good':v<=150?'mid':'bad';
+window.nuRegions=rows=>{const ok=rows.filter(r=>r[1]>=0).map(r=>r[1]),top=Math.max(150,...ok),best=Math.min(...ok);
+  nq('.rlist').innerHTML=rows.map(([n,v])=>`<div class="rrow ${v===-2?'wait':pc(v)}${v===best?' best':''}"><span>${esc(n)}</span><i><u style="width:${v<0?0:Math.max(3,v/top*100)}%"></u></i><b>${v===-2?'…':v<0?'–':Math.round(v)+' ms'}</b></div>`).join('')};
+// live ping
+window.nuLive=r=>{const v=r.v,now=v.length?v[v.length-1]:-1,e=nq('.lnow');e.textContent=r.noserver?'–':now<0?(v.length?'lost':'…'):Math.round(now);e.className='lnow '+(v.length?pc(now):'');
+  const top=Math.max(100,...v),spike=x=>x>r.usual+40&&x>r.usual*1.5;
+  nq('.lgraph').innerHTML=v.map((x,i)=>{const h=x<0?60:Math.max(1.5,x/top*60);return `<rect x="${120-v.length+i}" y="${60-h}" width=".75" height="${h}" class="${x<0||spike(x)?'s':''}"/>`}).join('');
+  nq('[data-l=avg]').textContent=r.avg<0?'–':Math.round(r.avg);nq('[data-l=spikes]').textContent=r.spikes;nq('[data-l=loss]').textContent=r.loss;
+  nq('.lspan span').textContent=r.noserver?'No answer. This network may block game traffic (UDP).':'1 min ago'};
+const lover=nq('.lover');lover.onclick=()=>post('overlay:'+(lover.classList.contains('on')?0:1));
+window.nuOverlay=on=>lover.classList.toggle('on',on);
+// check my game
+const glist=nq('.glist');let gopen=-1;
+window.nuGames=names=>{glist.innerHTML=names.map((n,i)=>`<div class="grow" data-i="${i}"><div class="gname"><span>${esc(n)}</span><em></em></div><div class="gres"></div></div>`).join('');
+  glist.querySelectorAll('.gname').forEach(e=>e.onclick=()=>{const g=e.parentNode,i=+g.dataset.i;
+    if(gopen===i){g.classList.remove('open');gopen=-1;return}
+    glist.querySelectorAll('.grow.open').forEach(x=>x.classList.remove('open'));g.classList.add('open');gopen=i;post('game:'+i)})};
+window.nuGame=r=>{const g=glist.querySelector(`[data-i="${r.i}"]`);if(!g)return;
+  const T={'':['wait','checking…'],ok:['good','works'],blocked:['bad','blocked'],noanswer:['mid','no answer']};
+  const bad=r.rows.filter(x=>x.r==='blocked').length,no=r.rows.filter(x=>x.r==='noanswer').length;
+  let tip='';if(r.done)tip=bad?(r.on?'Something is still blocked. Choose "Find the best mode" on the mode screen.':'NetUnblock is off. Switch it on and check again.'):no?'A server did not answer. It may be down, or blocked by address.':'Logins, stores and servers get through.';
+  const em=g.querySelector('em');em.textContent=r.done?(bad?'blocked':no?'partly':'works'):'';em.className=bad?'bad':no?'mid':'good';
+  g.querySelector('.gres').innerHTML=r.rows.map(x=>`<div class="${T[x.r][0]}"><span>${esc(x.name)}</span><b>${T[x.r][1]}</b></div>`).join('')+(tip?`<p>${tip}</p>`:'');
+  if(g.classList.contains('open'))g.scrollIntoView({block:'nearest',behavior:'smooth'})};
+window.nuNet=r=>{const busy=r.phase!=='done';netBusy=busy?(r.full?'full':'ping'):false;net.classList.toggle('busy',busy);
+  ['ping','jitter','loss','loaded','down','up'].forEach(k=>{const v=r[k];nq('[data-n='+k+']').textContent=v<0?'–':k==='ping'||k==='loaded'?Math.round(v):v});
+  const top=Math.max(60,...r.bars);nq('.nbars').innerHTML=r.bars.map(v=>v<0?'<i class="lost"></i>':'<i style="height:'+Math.max(4,v/top*100)+'%"></i>').join('');
+  const n=nq('.nverdict');n.className='nverdict l'+r.level;
+  n.textContent=busy?{ping:'Measuring ping…',down:'Measuring download…',up:'Measuring upload…'}[r.phase]:r.verdict};
 function openSheet(d){d.classList.add('open')}
 const grid=themes.querySelector('.tgrid');
 THEMES_UI.forEach(([k,wid,name])=>{const c=document.createElement('div');c.className='tcard';c.dataset.k=k;
@@ -1143,6 +1295,12 @@ function showTheme(k){const t=THEMES_UI.find(x=>x[0]===k)||THEMES_UI[0];
   document.querySelectorAll('.card').forEach(c=>c.classList.toggle('cur',!!c.querySelector('#'+t[1])));
   grid.querySelectorAll('.tcard').forEach(c=>c.classList.toggle('cur',c.dataset.k===t[0]));
   document.body.style.setProperty('--ac',ACC[t[1]])}
+
+// update: a button in the theme sheet, and an arrow in the title bar when there is a new version
+const aup=themes.querySelector('.aup');aup.querySelector('b').onclick=()=>post('update');
+window.nuUpdate=u=>{aup.classList.toggle('new',!!u.ver);aup.classList.toggle('busy',u.busy);
+  aup.querySelector('span').textContent=u.text||(u.ver?'Version '+u.ver+' is ready':'Version '+(S.ver||''));aup.querySelector('b').textContent=u.busy?'…':u.ver?'UPDATE NOW':'CHECK FOR UPDATES';
+  document.querySelectorAll('.tb i.up').forEach(i=>i.style.display=u.ver?'':'none')};
 
 showTheme(S.theme);
 post('ready');

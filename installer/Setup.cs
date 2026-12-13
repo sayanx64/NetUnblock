@@ -22,8 +22,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("NetUnblock")]
 [assembly: AssemblyDescription("NetUnblock Setup")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 violet-non-rendered-object. MIT License.")]
-[assembly: AssemblyVersion("1.5.2.0")]
-[assembly: AssemblyFileVersion("1.5.2.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyFileVersion("1.6.0.0")]
 
 namespace NetUnblockSetup
 {
@@ -72,7 +72,7 @@ namespace NetUnblockSetup
     // ------------------------------------------------------------------ shared helpers
     static class Core
     {
-        public const string Version = "1.5.2";
+        public const string Version = "1.6.0";
         public const string ServiceName = "NetUnblock";
         public const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NetUnblock";
         public const string HostsBegin = "# NetUnblock-Discord BEGIN";
@@ -233,6 +233,22 @@ namespace NetUnblockSetup
                 else
                     Ps("Set-DnsClientServerAddress -InterfaceIndex " + idx + " -ResetServerAddresses");
             }
+            // Adapters that are unplugged now (USB hotspot) only exist in the registry: clean them there.
+            foreach (var fam in new[] { "Tcpip", "Tcpip6" })
+                try
+                {
+                    using (var root = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + fam + @"\Parameters\Interfaces", true))
+                        foreach (var id in root.GetSubKeyNames())
+                            using (var k = root.OpenSubKey(id, true))
+                            {
+                                var v = k == null ? null : k.GetValue("NameServer") as string;
+                                if (v == null || !(fam == "Tcpip" ? v.StartsWith("127.0.0.1") : v == "::1")) continue;
+                                string bak;
+                                bool st = fam == "Tcpip" && backup.TryGetValue(id, out bak) && bak.StartsWith("static:");
+                                k.SetValue("NameServer", st ? backup[id].Substring(7) : "");
+                            }
+                }
+                catch { }
             foreach (var f in settingsFiles) StripDnsBackup(f);
             try { DnsFlushResolverCache(); } catch { }
         }

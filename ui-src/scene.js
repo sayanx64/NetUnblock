@@ -7,7 +7,7 @@ const LW=370,LH=580;
 const sm=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
 const mixc=(a,b,f)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];
 function mk(w,h){const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,h);return [c,c.getContext('2d')]}
-const IMG={};function loadImg(k){return IMG[k]||(IMG[k]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=PHOTO[k]}))}
+const IMG={};function loadImg(k){return IMG[k]||(IMG[k]=new Promise((r,no)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>{delete IMG[k];no(new Error('image '+k))};i.src=PHOTO[k]}))}
 function lut(stops){const L=new Uint8ClampedArray(768);const s=stops.map(([p,h])=>[p,hex(h)]);
   for(let i=0;i<256;i++){const v=i/255;let k=0;while(k<s.length-2&&v>s[k+1][0])k++;const [p0,c0]=s[k],[p1,c1]=s[k+1];const f=Math.min(1,Math.max(0,(v-p0)/(p1-p0)));for(let j=0;j<3;j++)L[i*3+j]=c0[j]+(c1[j]-c0[j])*f}return L}
 function kuwa(d,w,h,r){const W1=w+1,N=W1*(h+1);const SR=new Float64Array(N),SG=new Float64Array(N),SB=new Float64Array(N),SQ=new Float64Array(N);
@@ -138,7 +138,8 @@ const TEX={};function themeTex(key){if(TEX[key])return TEX[key];const P=THEMES[k
 
 /* ---------- one live scene on one canvas ---------- */
 async function photoScene(c,key,api){
-  const w=Math.round(c.clientWidth*2),h=Math.round(c.clientHeight*2);const L=await processTheme(key,w,h);const P=THEMES[key],T=themeTex(key);
+  const w=Math.round(c.clientWidth*2),h=Math.round(c.clientHeight*2);if(w<2||h<2)throw new Error('not laid out yet');
+  let L;try{L=await processTheme(key,w,h)}catch(e){delete CACHE[key+'@'+w];throw e}const P=THEMES[key],T=themeTex(key);
   c.width=w;c.height=h;const x=c.getContext('2d');const SET=()=>x.setTransform(w/LW,0,0,h/LH,0,0);SET();const rh=h/LH;
   seed=21;const clouds=P.clouds.map((cl,i)=>({img:T.clouds[i],x:R(-cl.w*.4,LW-cl.w*.6),y:cl.y,w:cl.w,h:cl.h,v:cl.v,b:R(0,6)}));
   seed=31;const stars=P.stars?[...Array(P.stars)].map(()=>({x:R(0,LW),y:R(0,P.starMaxY),r:R(.4,1.2),p:R(0,6),s:R(.6,2)})).filter(s=>Math.hypot(s.x-P.light[0],s.y-P.light[1])>(P.moonR||30)+10):[];
@@ -350,11 +351,19 @@ const LOOPS=[];
 const DEF={poster:'ember',pixelsea:'dusk',pixellake:'night'};
 // a scene is only built when its window is first shown, and only drawn while it is on screen
 const VIS=new IntersectionObserver(es=>es.forEach(e=>{const w=e.target;w._vis=e.isIntersecting;if(e.isIntersecting&&w._start&&!w._started)w._start()}));
-document.querySelectorAll('canvas.bg[data-fx]').forEach(c=>{const ent={c,win:c.closest('.win'),api:null};LOOPS.push(ent);ent.win._api=null;
-  ent.win._start=()=>{ent.win._started=true;const api={win:ent.win};photoScene(c,DEF[c.dataset.fx]||c.dataset.fx,api).then(()=>{ent.api=api;ent.win._api=api;c.classList.add('ready')})};VIS.observe(ent.win)});
+document.querySelectorAll('canvas.bg[data-fx]').forEach(c=>{const ent={c,win:c.closest('.win'),api:null,bad:0};LOOPS.push(ent);ent.win._api=null;
+  ent.win._start=()=>{ent.win._started=true;const api={win:ent.win};photoScene(c,DEF[c.dataset.fx]||c.dataset.fx,api).then(()=>{ent.api=api;ent.win._api=api;ent.bad=0;c.classList.add('ready')})
+    // could not be built (window still hidden, image not decoded, out of memory): try again shortly
+    .catch(e=>{ent.tries=(ent.tries||0)+1;setTimeout(()=>{ent.win._started=false;if(ent.win._vis)ent.win._start()},Math.min(5000,250*ent.tries))})};VIS.observe(ent.win)});
 // window.NU_FPS caps the frame rate (the app uses 30, like anime's limited frame rate; halves the CPU)
-let lastT=0,accT=0;function frame(t){let dt=t-(lastT||t);lastT=t;if(window.NU_FPS){accT+=dt;if(accT<1000/window.NU_FPS-3){requestAnimationFrame(frame);return}dt=accT;accT=0}dt=Math.min(50,dt);const asleep=w=>w.classList.contains('tray')||w._vis===false;
+let lastT=0,accT=0,lastF=performance.now();
+// the next frame is booked first and every scene is guarded, so one error can never stop the animation for good
+function frame(t){requestAnimationFrame(frame);lastF=performance.now();try{tick(t)}catch(e){}}
+function tick(t){let dt=t-(lastT||t);lastT=t;if(window.NU_FPS){accT+=dt;if(accT<1000/window.NU_FPS-3)return;dt=accT;accT=0}dt=Math.min(50,dt);const asleep=w=>w.classList.contains('tray')||w._vis===false;
   // a window in the tray (or scrolled away) draws nothing at all, so it costs no CPU
-  LOOPS.forEach(e=>{if(e.api&&!asleep(e.win))e.api.step(dt)});
-  FIRES.forEach(F=>{if(asleep(F.win)||F.win.classList.contains('noanim'))return;const off=F.win.classList.contains('off');if(F.keep&&off)return;F.sim.step(dt,F.on()&&!(off&&!F.keep),F.wind)});requestAnimationFrame(frame)}
+  LOOPS.forEach(e=>{if(!e.api||asleep(e.win))return;
+    try{e.api.step(dt);e.bad=0}catch(err){e.c.getContext('2d').restore();if(++e.bad>30){e.bad=0;e.api=null;e.win._started=false;e.win._start()}}});
+  FIRES.forEach(F=>{if(asleep(F.win)||F.win.classList.contains('noanim'))return;const off=F.win.classList.contains('off');if(F.keep&&off)return;try{F.sim.step(dt,F.on()&&!(off&&!F.keep),F.wind)}catch(err){}})}
+// asked by the app a few seconds after the window is shown: 'ok', or what is wrong (the app then reloads the page)
+window.nuHealth=()=>{const e=LOOPS.find(e=>e.win._vis);if(performance.now()-lastF>2000)return 'loop';return e&&!e.api?'scene':'ok'};
 requestAnimationFrame(frame);

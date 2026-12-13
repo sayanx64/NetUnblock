@@ -40,7 +40,15 @@ sed -i 's/memcmp(packet_data, "\\x16\\x03\\x01", 3)/memcmp(packet_data, "\\x16\\
 # Plain HTTP on extra ports: only send TLS ClientHellos down the HTTPS branch, so other packets
 # reach the HTTP branch (-w) the way they do on port 80 (EA's ping check on port 3658 is plain HTTP).
 grep -qF 'ppTcpHdr->DstPort != htons(80) &&' "$G/goodbyedpi.c"
-sed -i 's/ppTcpHdr->DstPort != htons(80) \&\&/ppTcpHdr->DstPort != htons(80) \&\& (packet_dataLen < 2 || (packet_data[0] == 0x16 \&\& packet_data[1] == 0x03)) \&\&/' "$G/goodbyedpi.c"
+sed -i 's/ppTcpHdr->DstPort != htons(80) \&\&/ppTcpHdr->DstPort != htons(80) \&\& (packet_dataLen < 2 || (packet_data[0] == 0x16 \&\& packet_data[1] == 0x03) || (packet_dataLen > 8 \&\& packet_data[0] == 0x14 \&\& packet_data[6] == 0x16)) \&\&/' "$G/goodbyedpi.c"
+# Every port: take any packet that starts like a TLS ClientHello or a web request, not only ports 80/443.
+grep -qF '"((tcp.SrcPort == 80 or tcp.SrcPort == 443) and tcp.Ack and tcp.Syn)"' "$G/goodbyedpi.c"
+sed -i 's/"((tcp.SrcPort == 80 or tcp.SrcPort == 443) and tcp.Ack and tcp.Syn)"/"(tcp.Ack and tcp.Syn)"/' "$G/goodbyedpi.c"
+grep -qF '"(tcp.DstPort == 80 or tcp.DstPort == 443) and tcp.Ack and "' "$G/goodbyedpi.c"
+sed -i 's/"(tcp.DstPort == 80 or tcp.DstPort == 443) and tcp.Ack and "/"(tcp.DstPort == 80 or tcp.DstPort == 443 or (tcp.Payload[0] == 0x16 and tcp.Payload[1] == 3 and tcp.Payload[5] == 1) or (tcp.Payload32[0] == 0x14030300 and tcp.Payload[6] == 22) or tcp.Payload32[0] == 0x47455420 or tcp.Payload32[0] == 0x504F5354 or tcp.Payload32[0] == 0x48454144 or tcp.Payload32[0] == 0x50555420) and tcp.Ack and "/' "$G/goodbyedpi.c"
+# The second ClientHello of a TLS 1.3 "try again" starts with a ChangeCipherSpec record (Roblox, Xbox, Minecraft).
+grep -qF 'memcmp(packet_data, "\x16\x03\x03", 3)' "$G/goodbyedpi.c"
+sed -i 's/memcmp(packet_data, "\\x16\\x03\\x03", 3)/memcmp(packet_data, "\\x14\\x03\\x03\\x00\\x01\\x01\\x16\\x03", 8)/' "$G/goodbyedpi.c"
 SRCS=("$G"/*.c "$G"/utils/*.c)
 gcc -std=c99 -O2 -D_FORTIFY_SOURCE=2 -fstack-protector-strong -DWINDIVERTEXPORT=extern \
     -I"$W/include" "${SRCS[@]}" "$WORK/windivert.o" "$WORK/nu-engine-rc.o" \
