@@ -1,4 +1,4 @@
-// NetUnblock - one-click DPI bypass for Windows.
+// Z-NetUnblock - one-click DPI bypass for Windows.
 // Build: build.cmd (uses the C# compiler that ships with Windows / .NET Framework 4.x)
 using System;
 using System.Diagnostics;
@@ -14,13 +14,13 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyTitle("NetUnblock")]
-[assembly: System.Reflection.AssemblyProduct("NetUnblock")]
-[assembly: System.Reflection.AssemblyCompany("NetUnblock")]
-[assembly: System.Reflection.AssemblyCopyright("Copyright (c) NetUnblock contributors, MIT License")]
+[assembly: System.Reflection.AssemblyTitle("Z-NetUnblock")]
+[assembly: System.Reflection.AssemblyProduct("Z-NetUnblock")]
+[assembly: System.Reflection.AssemblyCompany("Z-NetUnblock")]
+[assembly: System.Reflection.AssemblyCopyright("Copyright (c) Z-NetUnblock contributors, MIT License")]
 [assembly: System.Reflection.AssemblyDescription("One-click DPI bypass for Windows")]
-[assembly: System.Reflection.AssemblyVersion("1.6.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.6.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.0.0.0")]
 
 namespace NetUnblock
 {
@@ -28,20 +28,16 @@ namespace NetUnblock
     {
         public string Name;
         public string Args;
-        public Mode(string name, string args) { Name = name; Args = args + GamePorts; }
+        public Mode(string name, string args) { Name = name; Args = args; }
 
-        // Networks read the server name on every TCP port, not just 443, and games use many ports. The patched
-        // engine (engine\patch_engine.ps1) recognizes the traffic itself, so it needs no port list.
-        // -w: also handle plain web requests on any port (EA's ping check).
-        public const string GamePorts = " --max-payload 0 -w";
         public override string ToString() { return Name; }
     }
 
-    internal class MainForm : Form
+    internal partial class MainForm : Form
     {
-        const string ServiceName = "NetUnblock";
-        const string HostsBegin = "# NetUnblock-Discord BEGIN";
-        const string HostsEnd = "# NetUnblock-Discord END";
+        const string ServiceName = "ZNetUnblock";
+        const string HostsBegin = "# Z-NetUnblock-Discord BEGIN";
+        const string HostsEnd = "# Z-NetUnblock-Discord END";
         const string DiscordIp = "104.16.0.1";
         static readonly string[] DiscordHosts = {
             "discord.com", "discordapp.com", "gateway.discord.gg", "discord.gg",
@@ -50,17 +46,43 @@ namespace NetUnblock
             "status.discord.com", "latency.discord.media"
         };
 
-        static readonly Mode[] Modes = {
-            new Mode("Mode 1 · Fragment", "-5 -e1 --native-frag --reverse-frag"),
-            new Mode("Mode 2 · SNI split", "-9 --frag-by-sni"),
-            new Mode("Mode 3 · Fake packets", "-9 --fake-gen=5 --fake-from-hex=160301"),
-            new Mode("Mode 4 · Basic", "-9"),
-            // Same as Mode 1 but decoy packets use a fixed TTL. Some filters (Riot Vanguard, HoYoverse
-            // launcher and logins) ignore Mode 1 and only let this through. Default for new installs.
-            new Mode("Mode 5 · Fixed TTL (recommended)", "-5 --set-ttl 4 -e1 --native-frag --reverse-frag"),
+        // {B} is the engine folder. Decoys use ip_ttl=4: they expire before the server, after the filter has read them.
+        const string Head = "--wf-tcp-out=1-65535 --wf-udp-out=443,3478-3481,19294-19344,50000-50100 --lua-init=@\"{B}lua\\zapret-lib.lua\" --lua-init=@\"{B}lua\\zapret-antidpi.lua\" --blob=tls_google:@\"{B}tls_clienthello_www_google_com.bin\" --blob=tls_google2:@\"{B}tls_clienthello_www_google_com_2.bin\" --blob=quic_google2:@\"{B}quic_initial_www_google_com_2.bin\" --blob=quic_google3:@\"{B}quic_initial_www_google_com_3.bin\" --blob=ACTIVE_DISCORD:@\"{B}ACTIVE_DISCORD_UDP.bin\" --name=quic --filter-udp=443 --payload=quic_initial --lua-desync=fake:blob=quic_google2:repeats=4:ip_ttl=4 --lua-desync=fake:blob=quic_google3:repeats=2:ip_ttl=4 --new --name=voice --filter-udp=3478-3481,19294-19344,50000-50100 --out-range=-n3 --payload=all --lua-desync=fake:blob=ACTIVE_DISCORD:repeats=6:ip_ttl=4:payload=all --new --name=tcp --filter-tcp=1-65535 ";
+        public const string MaxDesync = "--lua-desync=fake:blob=tls_google:ip_ttl=4:repeats=2:tls_mod=rnd,dupsid:payload=tls_client_hello --lua-desync=fake:blob=tls_google2:ip_ttl=4:tcp_md5:repeats=2:payload=tls_client_hello --lua-desync=multidisorder:pos=1,midsld:payload=tls_client_hello,http_req";
+        // Which engine this install uses: "z" (default) or "g" (classic). Read once at start; switching restarts the app.
+        static readonly bool G = ReadBuild() == "g";
+        static string ReadBuild()
+        {
+            try
+            {
+                string f = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.txt");
+                if (File.Exists(f)) foreach (var l in File.ReadAllLines(f)) if (l.Trim().StartsWith("build=")) return l.Trim().Substring(6);
+            }
+            catch { }
+            return "z";
+        }
+        static Mode[] Modes { get { return G ? GModes : ZModes; } }
+        public const string GamePorts = " --max-payload 0 -w";
+        static readonly Mode[] GModes = {
+            new Mode("Mode 1 · Fragment", "-5 -e1 --native-frag --reverse-frag" + GamePorts),
+            new Mode("Mode 2 · SNI split", "-9 --frag-by-sni" + GamePorts),
+            new Mode("Mode 3 · Fake packets", "-9 --fake-gen=5 --fake-from-hex=160301" + GamePorts),
+            new Mode("Mode 4 · Basic", "-9" + GamePorts),
+            new Mode("Mode 5 · Fixed TTL (recommended)", "-5 --set-ttl 4 -e1 --native-frag --reverse-frag" + GamePorts),
+        };
+        static readonly Mode[] ZModes = {
+            new Mode("Mode 1 · Max (recommended)", Head + MaxDesync),
+            new Mode("Mode 2 · Light", Head + "--lua-desync=fake:blob=tls_google:ip_ttl=4:payload=tls_client_hello --lua-desync=multidisorder:pos=1:payload=tls_client_hello,http_req"),
+            new Mode("Mode 3 · Max + SYN data", Head + "--payload=all --lua-desync=syndata:payload=empty --lua-desync=fake:blob=tls_google:ip_ttl=4:repeats=2:tls_mod=rnd,dupsid:payload=tls_client_hello --lua-desync=fake:blob=tls_google2:ip_ttl=4:tcp_md5:repeats=2:payload=tls_client_hello --lua-desync=multidisorder:pos=1,midsld:payload=tls_client_hello,http_req"),
+            new Mode("Mode 4 · Hostname disguise", Head + "--lua-desync=hostfakesplit:host=www.google.com:midhost=midsld:disorder_after=-1:ip_ttl=4:tcp_md5:repeats=4:payload=tls_client_hello,http_req"),
+            // Your own engine options, from custom.txt next to the app.
+            new Mode("Mode 5 · Custom", "@custom"),
         };
 
-        const int DefaultMode = 4;   // Mode 5 (index kept stable: settings store the index)
+        static int DefaultMode { get { return G ? 4 : 0; } }   // G: Mode 5, Z: Mode 1 (settings store the index)
+        // Each build keeps its own mode and theme.
+        static string ModeKey { get { return G ? "mode.g" : "mode"; } }
+        static string ThemeKey { get { return G ? "theme.g" : "theme"; } }
 
         [DllImport("dnsapi.dll")] static extern uint DnsFlushResolverCache();
         [DllImport("user32.dll")] static extern bool ReleaseCapture();
@@ -71,7 +93,8 @@ namespace NetUnblock
 
         readonly string appDir = AppDomain.CurrentDomain.BaseDirectory;
         readonly string sysDir = Environment.SystemDirectory;
-        string GdpiExe { get { return Path.Combine(appDir, "bin", "nu-engine.exe"); } }
+        string GdpiExe { get { return G ? Path.Combine(appDir, "bin", "g", "nu-engine.exe") : Path.Combine(appDir, "bin", "zu-engine.exe"); } }
+        static string EngineName { get { return G ? "nu-engine" : "zu-engine"; } }
         string HostsPath { get { return Path.Combine(sysDir, @"drivers\etc\hosts"); } }
         string SettingsPath { get { return Path.Combine(appDir, "settings.txt"); } }
 
@@ -108,7 +131,7 @@ namespace NetUnblock
             SuspendLayout();
             AutoScaleDimensions = new SizeF(96f, 96f);
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = "NetUnblock";
+            Text = "Z-NetUnblock";
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -117,7 +140,7 @@ namespace NetUnblock
             Font = new Font("Segoe UI", 10f);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
-            var title = new Label { Text = "NetUnblock", Font = new Font("Segoe UI Semibold", 18f), AutoSize = true, Location = new Point(20, 14) };
+            var title = new Label { Text = "Z-NetUnblock", Font = new Font("Segoe UI Semibold", 18f), AutoSize = true, Location = new Point(20, 14) };
             var sub = new Label { Text = "Open blocked games, apps and sites. No VPN, no lag.", ForeColor = Muted, AutoSize = true, Location = new Point(22, 50) };
 
             dot = new Label { Text = "●", Font = new Font("Segoe UI", 14f), AutoSize = true, Location = new Point(20, 84), ForeColor = Red };
@@ -127,7 +150,7 @@ namespace NetUnblock
             toggle.FlatAppearance.BorderSize = 0;
             toggle.Click += delegate { if (IsRunning()) StopAll(); else StartManual(); };
 
-            var modeLbl = new Label { Text = "Mode (Mode 5 · Fixed TTL works for most things):", ForeColor = Muted, AutoSize = true, Location = new Point(20, 192) };
+            var modeLbl = new Label { Text = "Mode (Mode 1 · Max works for most things):", ForeColor = Muted, AutoSize = true, Location = new Point(20, 192) };
             modeBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(20, 214), Width = 400, BackColor = Panel, ForeColor = Fg, FlatStyle = FlatStyle.Flat };
             modeBox.Items.AddRange(Modes);
             modeBox.SelectedIndexChanged += delegate { OnModeChanged(); };
@@ -155,11 +178,11 @@ namespace NetUnblock
             gh.LinkClicked += delegate { Util.OpenUrl(Donate.Get("github")); };
 
             classic = new Control[] { title, sub, dot, status, toggle, modeLbl, modeBox, autoBox, discordBox, riotBox, testBtn, guideBtn, log, donate, gh };
-            try { webMode = File.Exists(Path.Combine(UiDir, "index.html")) && WebUi.Available(UiDir); } catch { webMode = false; }
+            try { webMode = File.Exists(G ? Path.Combine(UiDir, "index.html") : Path.Combine(UiDir, "z", "zt-1-neon-rain.html")) && WebUi.Available(UiDir); } catch { webMode = false; }
             if (webMode)
             {
                 FormBorderStyle = FormBorderStyle.None;
-                ClientSize = new Size(370, 580);
+                ClientSize = G ? new Size(370, 580) : new Size(380, 560);
                 BackColor = Color.FromArgb(5, 3, 7);
                 Load += delegate { StartWeb(); };
                 Resize += delegate { WebActive(); };
@@ -204,6 +227,7 @@ namespace NetUnblock
         void StartWeb()
         {
             if (web != null) return;
+            WebUi.Page = G ? "index.html" : ZThemePage(Setting(ThemeKey));
             web = new WebUi(this, UiDir, OnWebMessage, delegate (string err) { BeginInvoke(new Action<string>(UseClassic), err); });
         }
 
@@ -243,7 +267,7 @@ namespace NetUnblock
         void PushState()
         {
             if (web == null) return;
-            string theme = Setting("theme"); if (theme == "") theme = "ember";
+            string theme = Setting(ThemeKey); if (theme == "") theme = G ? "ember" : "magnet";
             string json = "{\"on\":" + (IsRunning() ? "true" : "false") +
                 ",\"mode\":" + (modeBox.SelectedIndex + 1) +
                 ",\"auto\":" + (autoBox.Checked ? "true" : "false") +
@@ -251,7 +275,7 @@ namespace NetUnblock
                 ",\"riot\":" + (riotBox.Checked ? "true" : "false") +
                 ",\"ver\":" + Js(Updater.Current.ToString()) +
                 ",\"theme\":" + Js(theme) +
-                ",\"anim\":" + (Setting("anim") == "0" ? "false" : "true") + "}";
+                ",\"anim\":" + (Setting("anim") == "0" ? "false" : "true") + ",\"build\":" + Js(G ? "g" : "z") + ",\"news\":" + (ShowNews ? "true" : "false") + "}";
             web.Run("nuState(" + json + ")");
         }
 
@@ -264,11 +288,11 @@ namespace NetUnblock
                 case "ready":
                     foreach (var l in logLines) web.Run("nuLog(" + Js(l) + ")");
                     web.Run("nuGames([" + string.Join(",", Games.Names.Select(Js)) + "])");
-                    PushState(); PushUpdate(""); break;
+                    PushState(); PushUpdate(""); Page("nuDebugVerbose(" + (VerboseEngine ? "true" : "false") + ")"); break;
                 case "toggle":
                     CancelAuto();
                     if (IsRunning()) StopAll();
-                    else if (Setting("mode") == "") RunAuto(true);   // first time on this PC: find the right mode for this network
+                    else if (Setting(ModeKey) == "") RunAuto(true);   // first time on this PC: find the right mode for this network
                     else StartManual();
                     PushState(); break;
                 case "opt":
@@ -286,8 +310,15 @@ namespace NetUnblock
                     if (a.Length == 2 && int.TryParse(a[1], out n) && n >= 1 && n <= Modes.Length) modeBox.SelectedIndex = n - 1;
                     PushState(); break;
                 case "theme":
-                    if (a.Length == 2) { settings["theme"] = a[1]; SaveSettings(); }
+                    if (a.Length == 2)
+                    {
+                        settings[ThemeKey] = a[1]; SaveSettings();
+                        if (!G) { string page = ZThemePage(a[1]); if (web != null && page != WebUi.Page) web.Go(page); }
+                    }
                     break;
+                case "debug": OnDebugMessage(a); break;
+                case "news": settings["news"] = Updater.Current.ToString(); SaveSettings(); break;
+                case "build": if (a.Length == 2 && (a[1] == "g" || a[1] == "z") && (a[1] == "g") != G) SwitchBuild(a[1]); break;
                 case "anim":
                     if (a.Length == 2) { settings["anim"] = a[1] == "0" ? "0" : "1"; SaveSettings(); }
                     PushState(); break;
@@ -314,11 +345,16 @@ namespace NetUnblock
         // ---------- state ----------
         readonly System.Collections.Generic.Dictionary<string, string> settings = new System.Collections.Generic.Dictionary<string, string>();
 
+        // "Update info" opens by itself once after an update (not on a fresh install).
+        bool hadSettings;
+        bool ShowNews { get { return hadSettings && Setting("news") != Updater.Current.ToString(); } }
+
         void LoadSettings()
         {
             try
             {
                 if (!File.Exists(SettingsPath)) return;
+                hadSettings = true;
                 foreach (var raw in File.ReadAllLines(SettingsPath))
                 {
                     var line = raw.Trim();
@@ -340,18 +376,19 @@ namespace NetUnblock
         void LoadState()
         {
             LoadSettings();
+            if (!hadSettings) { settings["news"] = Updater.Current.ToString(); SaveSettings(); }
             int idx;
-            if (!int.TryParse(Setting("mode"), out idx) || idx < 0 || idx >= Modes.Length) idx = DefaultMode;
+            if (!int.TryParse(Setting(ModeKey), out idx) || idx < 0 || idx >= Modes.Length) idx = DefaultMode;
             modeBox.SelectedIndex = idx;
             autoBox.Checked = ServiceExists();
             bool fix = Setting("discordfix") == "1" || (Setting("discordfix") == "" && HostsHasBlock());
             discordBox.Checked = fix;
             riotBox.Checked = Setting("riotfix") == "1";
             loading = false;
-            if (!File.Exists(GdpiExe)) Log("ERROR: bin\\nu-engine.exe not found next to the app.");
+            if (!File.Exists(GdpiExe)) Log("ERROR: " + GdpiExe.Substring(appDir.Length) + " not found next to the app.");
             else Log("Ready.");
             if (appDir.IndexOf("OneDrive", StringComparison.OrdinalIgnoreCase) >= 0)
-                Log("Tip: the app is inside OneDrive. For reliable auto-start, move the folder to e.g. C:\\NetUnblock and open it from there.");
+                Log("Tip: the app is inside OneDrive. For reliable auto-start, move the folder to e.g. C:\\Z-NetUnblock and open it from there.");
             bool admin = new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
                 .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
             if (!admin) Log("Not running as administrator: system changes are disabled.");
@@ -363,30 +400,112 @@ namespace NetUnblock
                     loading = true; autoBox.Checked = true; loading = false;
                     SetAutostart(true);
                 }
+                TakeOverFromNetUnblock();
                 RepairAutostart();
-                if (fix || riotBox.Checked) EnableDiscordDns();
+                if (Setting("switchon") == "1")
+                {
+                    settings.Remove("switchon"); SaveSettings();
+                    if (!IsRunning()) StartManual();
+                    Log("Now on the " + (G ? "G" : "Z") + " build.");
+                }
+                EnableDiscordDns();
                 WatchNetwork();
             }
-            try { File.Delete(Path.Combine(appDir, "NetUnblock-Update.exe")); } catch { }
+            try { File.Delete(Path.Combine(appDir, "Z-NetUnblock-Update.exe")); } catch { }
             WatchUpdates();
             RefreshUi();
+        }
+
+        // NetUnblock and Z-NetUnblock cannot run together (same DNS port). Turn NetUnblock off and stop it
+        // starting by itself; its files stay, so it can be switched back on from its own window.
+        void TakeOverFromNetUnblock()
+        {
+            bool any = false;
+            try
+            {
+                if (ServiceController.GetServices().Any(x => x.ServiceName == "NetUnblock"))
+                {
+                    Sc("stop NetUnblock"); Sc("config NetUnblock start= demand"); any = true;
+                }
+                if (RunOut(Path.Combine(sysDir, "schtasks.exe"), "/Query /TN \"NetUnblock\"").Contains("NetUnblock"))
+                { Run(Path.Combine(sysDir, "schtasks.exe"), "/Change /TN \"NetUnblock\" /DISABLE"); any = true; }
+                foreach (var p in Process.GetProcessesByName("NetUnblock").Concat(Process.GetProcessesByName("nu-engine")))
+                    try { p.Kill(); p.WaitForExit(3000); any = true; } catch { }
+            }
+            catch { }
+            if (any) { Thread.Sleep(500); Log("NetUnblock was turned off: the two cannot run at the same time."); }
+        }
+
+        // The Z build's window: one page per theme in ui\z\.
+        static readonly string[][] ZThemes = {
+            new[] { "neon", "zt-1-neon-rain.html" }, new[] { "packet", "zt-2-packet-run.html" }, new[] { "bloom", "zt-3-circuit-bloom.html" },
+            new[] { "orbit", "zt-4-orbit-relay.html" }, new[] { "magnet", "zt-5-magnet-type.html" }, new[] { "abyss", "zt-6-abyss-cable.html" } };
+        static string ZThemePage(string id)
+        {
+            var t = ZThemes.FirstOrDefault(x => x[0] == id) ?? ZThemes[4];   // default: Magnet type
+            return "z/" + t[1];
+        }
+
+        // Saves the other build, stops this engine and starts the app again; on start auto-start is rebuilt for the new engine.
+        void SwitchBuild(string b)
+        {
+            Log("Switching to the " + b.ToUpper() + " build...");
+            CancelAuto();
+            bool wasOn = IsRunning();
+            settings["build"] = b; settings["switchon"] = wasOn ? "1" : "0"; SaveSettings();
+            StopAll();
+            foreach (var p in Process.GetProcessesByName(EngineName)) try { p.Kill(); p.WaitForExit(2000); } catch { }
+            try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--switched") { UseShellExecute = true }); } catch { }
+            exiting = true;
+            Application.Exit();
         }
 
         void OnModeChanged()
         {
             if (loading) return;
-            settings["mode"] = modeBox.SelectedIndex.ToString();
+            settings[ModeKey] = modeBox.SelectedIndex.ToString();
             SaveSettings();
-            Log("Mode: " + EngineArgs.Replace(Mode.GamePorts, " + all ports"));
+            Log("Mode: " + Current.Name);
             if (ServiceExists()) { SetAutostart(false); SetAutostart(true); }
             else if (proc != null && !proc.HasExited) { StopManual(); StartManual(); }
         }
 
         Mode Current { get { return (Mode)modeBox.SelectedItem; } }
 
-        // Mode 5's decoy packets must travel just far enough to reach the network's filter. How far that is
-        // depends on the network (a phone hotspot adds a hop, mobile data more), so it is measured per network.
-        string EngineArgs { get { return Current.Args.Replace("--set-ttl 4 ", "--set-ttl " + DecoyHops + " "); } }
+        // Decoy packets must travel just far enough to reach the network's filter. How far that is depends
+        // on the network (a phone hotspot adds a hop, mobile data more), so it is measured per network.
+        string EngineArgs
+        {
+            get
+            {
+                string bin = Path.Combine(appDir, "bin") + "\\";
+                if (G) return Current.Args.Replace("--set-ttl 4 ", "--set-ttl " + DecoyHops + " ");
+                if (Current.Args == "@custom") return CustomArgs().Replace("{B}", bin) + VerboseArgs;
+                return Current.Args.Replace("{B}", bin).Replace("ip_ttl=4", "ip_ttl=" + DecoyHops) + VerboseArgs;
+            }
+        }
+        string CustomPath { get { return Path.Combine(appDir, "custom.txt"); } }
+        // custom.txt: engine options, one or more per line; lines starting with # are notes.
+        string CustomArgs()
+        {
+            if (!File.Exists(CustomPath))
+                try
+                {
+                    File.WriteAllText(CustomPath,
+                        "# Z-NetUnblock custom mode. Edit, save, then pick Mode 5 (or pick it again).\r\n" +
+                        "# {B} means the engine folder. Lines starting with # are ignored.\r\n" +
+                        "# Starts as a copy of Mode 1.\r\n" + Head.Replace(" --", "\r\n--") + "\r\n" + MaxDesync.Replace(" --", "\r\n--") + "\r\n");
+                }
+                catch { }
+            try
+            {
+                var lines = File.ReadAllLines(CustomPath).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#"));
+                string a = string.Join(" ", lines).Trim();
+                if (a.Length > 0) return a;
+            }
+            catch { }
+            return Head + MaxDesync;
+        }
         int DecoyHops { get { int n; return int.TryParse(Setting("hops"), out n) && n >= 4 && n <= 12 ? n : 4; } }
 
         bool IsRunning()
@@ -394,9 +513,21 @@ namespace NetUnblock
             return (proc != null && !proc.HasExited) || ServiceRunning();
         }
 
+        // Retries connections the network drops, while NetUnblock is on (admin only).
+        SynRace rescue;
+        static readonly bool IsAdmin = new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
+            .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+        void UpdateRescue(bool on)
+        {
+            if (rescue == null) rescue = new SynRace(Log);
+            if (on && !rescue.Running && IsAdmin) { if (rescue.Start(Path.Combine(appDir, "bin"))) Log("Connection rescue on."); }
+            else if (!on && rescue.Running) rescue.Stop();
+        }
+
         void RefreshUi()
         {
             bool on = IsRunning();
+            try { UpdateRescue(on && !exiting); } catch (Exception ex) { Log("Connection rescue: " + ex.Message); }
             dot.ForeColor = on ? Green : Red;
             status.Text = on ? (ServiceRunning() ? "ON (background service)" : "ON") : "OFF";
             toggle.Text = on ? "STOP" : "START";
@@ -405,7 +536,7 @@ namespace NetUnblock
             if (tray != null)
             {
                 tray.Icon = on ? iconOn : iconOff;
-                tray.Text = on ? "NetUnblock - ON" : "NetUnblock - OFF";
+                tray.Text = on ? "Z-NetUnblock - ON" : "Z-NetUnblock - OFF";
                 trayToggle.Text = on ? "Stop" : "Start";
             }
         }
@@ -420,7 +551,7 @@ namespace NetUnblock
             iconOff = DotIcon(baseIcon, Red);
 
             var menu = new ContextMenuStrip();
-            menu.Items.Add("Open NetUnblock", null, delegate { ShowFromTray(); });
+            menu.Items.Add("Open Z-NetUnblock", null, delegate { ShowFromTray(); });
             trayToggle = new ToolStripMenuItem("Start", null, delegate { if (IsRunning()) StopAll(); else StartManual(); });
             menu.Items.Add(trayToggle);
             menu.Items.Add(new ToolStripSeparator());
@@ -431,7 +562,7 @@ namespace NetUnblock
             // Without it the icon is lost when the app starts before the taskbar (login) or Explorer restarts.
             try { ChangeWindowMessageFilter(RegisterWindowMessage("TaskbarCreated"), 1 /* MSGFLT_ADD */); } catch { }
 
-            tray = new NotifyIcon { Icon = iconOff, Text = "NetUnblock", ContextMenuStrip = menu, Visible = true };
+            tray = new NotifyIcon { Icon = iconOff, Text = "Z-NetUnblock", ContextMenuStrip = menu, Visible = true };
             tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowFromTray(); };
 
             // At login the taskbar may not be ready yet: add the icon again a few times during the first minute.
@@ -479,22 +610,23 @@ namespace NetUnblock
         const string Guide =
             "READ THIS BEFORE USE\r\n\r\n" +
             "Which mode?\r\n" +
-            "  - Mode 5 · Fixed TTL (recommended): use it for everything - games, game launchers, Discord, Steam and websites.\r\n" +
-            "  - Something still won't connect? Stop, pick Mode 1 · Fragment, start again. Still not? Try Mode 2 · SNI split, 3 · Fake packets, then 4 · Basic.\r\n" +
+            "  - Mode 1 · Max (recommended): use it for everything - games, game launchers, Discord, Steam and websites.\r\n" +
+            "  - Something still won't connect? Stop, pick Mode 2 · Light, start again. Still not? Try Mode 3 · Max + SYN data, then 4 · Hostname disguise.\r\n" +
+            "  - Mode 5 · Custom runs your own engine options from custom.txt in the app folder.\r\n" +
             "  - \"Test sites\" quickly checks if the current mode works.\r\n" +
             "  - \"Find the best mode\" on the mode screen tests the modes and picks the one that works on your network.\r\n" +
             "  - The bars icon at the top tests your network, your ping to each region and your game.\r\n\r\n" +
             "Games\r\n" +
             "  - Works for game launchers, logins, updates and anti-cheat in most games.\r\n" +
             "  - Valorant: also tick \"Valorant fix\", then restart the Riot Client.\r\n" +
-            "  - Ping or lag inside a match comes from your Wi-Fi or internet, not from NetUnblock.\r\n\r\n" +
+            "  - Ping or lag inside a match comes from your Wi-Fi or internet, not from Z-NetUnblock.\r\n\r\n" +
             "Discord\r\n" +
             "  - Tick \"Discord fix\", then fully quit Discord (tray icon > Quit Discord) and open it again.\r\n\r\n" +
             "Good to know\r\n" +
-            "  - The X button hides NetUnblock to the tray; it keeps working. Right-click the tray icon > Exit turns it off.\r\n" +
-            "  - Don't Exit NetUnblock during a game match, or the game will disconnect.\r\n" +
+            "  - The X button hides Z-NetUnblock to the tray; it keeps working. Right-click the tray icon > Exit turns it off.\r\n" +
+            "  - Don't Exit Z-NetUnblock during a game match, or the game will disconnect.\r\n" +
             "  - Tick \"Run automatically when Windows starts\" so it is always on.\r\n" +
-            "  - To remove it: Settings > Apps > NetUnblock > Uninstall.";
+            "  - To remove it: Settings > Apps > Z-NetUnblock > Uninstall.";
 
         void HideToTray()
         {
@@ -504,7 +636,7 @@ namespace NetUnblock
             if (!trayTipShown)
             {
                 trayTipShown = true;
-                tray.ShowBalloonTip(3000, "NetUnblock is still running",
+                tray.ShowBalloonTip(3000, "Z-NetUnblock is still running",
                     "It keeps working in the background. Click the tray icon to open it, or right-click > Exit to turn it off.", ToolTipIcon.Info);
             }
         }
@@ -532,6 +664,7 @@ namespace NetUnblock
             if (proc != null && !proc.HasExited) StopManual();
             // Put normal DNS back on Exit (not on Windows shutdown: the backup DNS covers that, and we re-apply at login).
             if (dns != null && e.CloseReason != CloseReason.WindowsShutDown) DisableDiscordDns();
+            if (rescue != null) rescue.Stop();
             tray.Visible = false;
             tray.Dispose();
         }
@@ -545,7 +678,7 @@ namespace NetUnblock
         // ---------- manual run ----------
         void StartManual()
         {
-            if (!File.Exists(GdpiExe)) { Log("bin\\nu-engine.exe missing."); return; }
+            if (!File.Exists(GdpiExe)) { Log(GdpiExe.Substring(appDir.Length) + " missing."); return; }
             KillStray();
             var psi = new ProcessStartInfo(GdpiExe, EngineArgs)
             {
@@ -557,7 +690,7 @@ namespace NetUnblock
                 proc = Process.Start(psi);
                 Thread.Sleep(800);
                 if (proc.HasExited) Log("Bypass engine exited (code " + proc.ExitCode + "). Run as administrator?");
-                else Log("Started: " + EngineArgs.Replace(Mode.GamePorts, " + all ports"));
+                else Log("Started: " + Current.Name);
             }
             catch (Exception ex) { Log("Start failed: " + ex.Message); }
             RefreshUi();
@@ -584,7 +717,7 @@ namespace NetUnblock
 
         void KillStray()
         {
-            foreach (var p in Process.GetProcessesByName("nu-engine").Concat(Process.GetProcessesByName("goodbyedpi")))
+            foreach (var p in Process.GetProcessesByName("zu-engine").Concat(Process.GetProcessesByName("nu-engine")))
             {
                 try { if (!ServiceRunning()) { p.Kill(); p.WaitForExit(2000); } } catch { }
             }
@@ -612,9 +745,9 @@ namespace NetUnblock
             {
                 StopManual(); KillStray();
                 if (ServiceExists()) { Sc("stop " + ServiceName); Sc("delete " + ServiceName); Thread.Sleep(800); }
-                string bin = "\\\"" + GdpiExe + "\\\" " + EngineArgs;
-                Sc("create " + ServiceName + " binPath= \"" + bin + "\" start= auto DisplayName= \"NetUnblock\"");
-                Sc("description " + ServiceName + " \"DPI bypass started by NetUnblock\"");
+                string bin = "\\\"" + GdpiExe + "\\\" " + EngineArgs.Replace("\"", "\\\"");
+                Sc("create " + ServiceName + " binPath= \"" + bin + "\" start= auto DisplayName= \"Z-NetUnblock\"");
+                Sc("description " + ServiceName + " \"DPI bypass started by Z-NetUnblock\"");
                 Sc("start " + ServiceName);
                 // Also open the app (hidden in the tray) at login, for the Discord voice DNS.
                 CreateLoginTask();
@@ -624,7 +757,7 @@ namespace NetUnblock
             {
                 Sc("stop " + ServiceName);
                 Sc("delete " + ServiceName);
-                Run(Path.Combine(sysDir, "schtasks.exe"), "/Delete /F /TN \"NetUnblock\"");
+                Run(Path.Combine(sysDir, "schtasks.exe"), "/Delete /F /TN \"Z-NetUnblock\"");
                 Log("Auto-start OFF.");
             }
             Thread.Sleep(500);
@@ -641,7 +774,7 @@ namespace NetUnblock
             string xml =
                 "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n" +
                 "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">" +
-                "<RegistrationInfo><Description>Opens NetUnblock in the tray at login.</Description></RegistrationInfo>" +
+                "<RegistrationInfo><Description>Opens Z-NetUnblock in the tray at login.</Description></RegistrationInfo>" +
                 "<Triggers><LogonTrigger><Enabled>true</Enabled><UserId>" + System.Security.SecurityElement.Escape(user) + "</UserId></LogonTrigger></Triggers>" +
                 "<Principals><Principal id=\"Author\"><UserId>" + System.Security.SecurityElement.Escape(user) + "</UserId>" +
                 "<LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>" +
@@ -654,7 +787,7 @@ namespace NetUnblock
             try
             {
                 File.WriteAllText(tmp, xml, Encoding.Unicode);
-                if (Run(Path.Combine(sysDir, "schtasks.exe"), "/Create /F /TN \"NetUnblock\" /XML \"" + tmp + "\"") != 0)
+                if (Run(Path.Combine(sysDir, "schtasks.exe"), "/Create /F /TN \"Z-NetUnblock\" /XML \"" + tmp + "\"") != 0)
                     Log("Could not create the login task.");
             }
             finally { try { File.Delete(tmp); } catch { } }
@@ -700,7 +833,7 @@ namespace NetUnblock
             }
             catch { }
             bool serviceOk = image.IndexOf(GdpiExe, StringComparison.OrdinalIgnoreCase) >= 0 && image.EndsWith(EngineArgs);
-            string task = RunOut(Path.Combine(sysDir, "schtasks.exe"), "/Query /XML /TN \"NetUnblock\"");
+            string task = RunOut(Path.Combine(sysDir, "schtasks.exe"), "/Query /XML /TN \"Z-NetUnblock\"");
             bool taskOk = task.IndexOf(Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) >= 0 &&
                           task.Contains("<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>");
             if (serviceOk && taskOk) return;
@@ -771,11 +904,11 @@ namespace NetUnblock
             return list.ToArray();
         }
 
-        // One local DNS server serves both fixes; it runs while at least one of them is ticked.
+        // The local DNS server always runs: it also rescues lookups that the network drops.
+        // The two fixes only decide which names it points elsewhere.
         void UpdateRedirect()
         {
-            if (discordBox.Checked || riotBox.Checked) EnableDiscordDns();
-            else DisableDiscordDns();
+            EnableDiscordDns();
         }
 
         // ---------- Discord voice: local DNS + adapter DNS switch ----------
@@ -847,7 +980,7 @@ namespace NetUnblock
             netNow = now;
             if (now == "") return;   // offline: nothing to set up until the next network appears
             Log("Network changed; setting up the new connection.");
-            if (discordBox.Checked || riotBox.Checked) EnableDiscordDns();
+            EnableDiscordDns();
             TuneDecoys();
         }
 
@@ -871,13 +1004,13 @@ namespace NetUnblock
             string old = EngineArgs;
             settings["hops"] = want.ToString();
             SaveSettings();
-            if (EngineArgs == old) return;        // only Mode 5 uses it
-            Log("Adjusted Mode 5 for this network.");
+            if (EngineArgs == old) return;        // Custom mode does not use it
+            Log("Adjusted the decoy distance for this network.");
             if (ServiceExists())
             {
                 bool was = ServiceRunning();
                 if (was) { Sc("stop " + ServiceName); Thread.Sleep(500); }
-                Sc("config " + ServiceName + " binPath= \"\\\"" + GdpiExe + "\\\" " + EngineArgs + "\"");
+                Sc("config " + ServiceName + " binPath= \"\\\"" + GdpiExe + "\\\" " + EngineArgs.Replace("\"", "\\\"") + "\"");
                 if (was) Sc("start " + ServiceName);
             }
             if (proc != null && !proc.HasExited) { StopManual(); StartManual(); }
@@ -900,6 +1033,13 @@ namespace NetUnblock
 
         void EnableDiscordDns()
         {
+            // Start the server before pointing Windows at it; if it can't start, leave Windows' DNS as it was.
+            if (dns == null || !dns.Running)
+            {
+                dns = new DiscordDns(DiscordIp, new[] { "8.8.8.8", "1.1.1.1" }, Log);
+                dns.SetSuffixes(RedirectSuffixes());
+                if (!dns.Start()) { dns = null; DisableDiscordDns(); return; }
+            }
             var adapters = ActiveAdapters();
             var upstream = new System.Collections.Generic.List<string>();
             foreach (var n in adapters)
@@ -929,13 +1069,10 @@ namespace NetUnblock
             if (!upstream.Contains("8.8.8.8")) upstream.Add("8.8.8.8");
             if (!upstream.Contains("1.1.1.1")) upstream.Add("1.1.1.1");
 
-            if (dns == null || !dns.Running)
-            {
-                dns = new DiscordDns(DiscordIp, upstream.ToArray(), Log);
-                dns.SetSuffixes(RedirectSuffixes());
-                if (dns.Start()) Log("Redirect DNS running (" + adapters.Length + " network adapter(s) switched).");
-            }
-            else { dns.SetUpstreams(upstream.ToArray()); dns.SetSuffixes(RedirectSuffixes()); }
+            dns.SetUpstreams(upstream.ToArray());
+            dns.SetSuffixes(RedirectSuffixes());
+            dns.ForgetAddresses();
+            Log("Local DNS running (" + adapters.Length + " network adapter(s) switched).");
             dns.Changed = () => DnsFlushResolverCache();
             dns.CheckRange();
             DnsFlushResolverCache();
@@ -1008,7 +1145,7 @@ namespace NetUnblock
 
         // ---------- Auto mode ----------
         // Tries the modes in this order on sites networks often block, and stops at the first that opens them all (one may be down on its own).
-        static readonly int[] AutoOrder = { 4, 0, 1, 2, 3 };
+        static readonly int[] AutoOrder = { 0, 1, 2, 3 };
         static readonly string[] AutoSites = { "store.steampowered.com", "sg-hyp-api.hoyoverse.com", "auth.riotgames.com", "accounts.ea.com", "store.epicgames.com",
                                                "www.roblox.com", "steamcommunity.com", "www.twitch.tv", "account.battle.net", "public-ubiservices.ubi.com" };
         int autoRun, autoCount;   // autoRun: number of the run in progress, 0 = none
@@ -1029,7 +1166,7 @@ namespace NetUnblock
         void UseMode(int mode)
         {
             if (modeBox.SelectedIndex != mode) modeBox.SelectedIndex = mode;   // restarts a running engine
-            else if (Setting("mode") == "") { settings["mode"] = mode.ToString(); SaveSettings(); }
+            else if (Setting(ModeKey) == "") { settings[ModeKey] = mode.ToString(); SaveSettings(); }
             if (!IsRunning()) StartManual();
             PushState();
         }
@@ -1186,7 +1323,7 @@ namespace NetUnblock
             new Thread(() =>
             {
                 // The app's own folder: in Program Files only administrators can change the file before it runs.
-                string text = "", file = Path.Combine(appDir, "NetUnblock-Update.exe");
+                string text = "", file = Path.Combine(appDir, "Z-NetUnblock-Update.exe");
                 try
                 {
                     if (v == null)
@@ -1198,7 +1335,7 @@ namespace NetUnblock
                     else
                     {
                         Updater.Download(v, file, p => Ui(() => { if (updating) PushUpdate("Downloading " + p + "%"); }));
-                        Ui(() => { PushUpdate("Installing, NetUnblock restarts by itself..."); Log("Installing version " + v + "."); });
+                        Ui(() => { PushUpdate("Installing, Z-NetUnblock restarts by itself..."); Log("Installing version " + v + "."); });
                         Process.Start(new ProcessStartInfo(file, "/quiet") { UseShellExecute = false });
                         Thread.Sleep(60000);   // the setup closes this app; still here means it did not work
                         text = "The update did not install";
@@ -1225,7 +1362,7 @@ namespace NetUnblock
                     win = "build " + k.GetValue("CurrentBuildNumber") + " (" + k.GetValue("DisplayVersion") + ")";
             }
             catch { }
-            sb.AppendLine("NetUnblock " + Updater.Current + " report");
+            sb.AppendLine("Z-NetUnblock " + Updater.Current + " report");
             sb.AppendLine("Windows: " + win);
             sb.AppendLine("On: " + (IsRunning() ? "yes" : "no") + (ServiceRunning() ? " (starts with Windows)" : ""));
             sb.AppendLine("Mode: " + ShortName(modeBox.SelectedIndex) + ", decoy distance " + DecoyHops);
@@ -1266,6 +1403,7 @@ namespace NetUnblock
             var t = new Thread(() =>
             {
                 string[] urls = { "https://www.roblox.com/", "https://accounts.ea.com/", "https://store.steampowered.com/", "https://discord.com/", "https://sg-hyp-api.hoyoverse.com/", "https://www.google.com/" };
+                int okCount = 0;
                 foreach (var u in urls)
                 {
                     var sw = Stopwatch.StartNew();
@@ -1273,7 +1411,7 @@ namespace NetUnblock
                     try
                     {
                         var req = (HttpWebRequest)WebRequest.Create(u);
-                        req.Timeout = 8000; req.UserAgent = "Mozilla/5.0 NetUnblock";
+                        req.Timeout = 8000; req.UserAgent = "Mozilla/5.0 Z-NetUnblock";
                         req.AllowAutoRedirect = false;
                         using (var r = (HttpWebResponse)req.GetResponse()) res = "OK (" + (int)r.StatusCode + ")";
                     }
@@ -1283,7 +1421,9 @@ namespace NetUnblock
                         res = r != null ? "OK (" + (int)r.StatusCode + ")" : "BLOCKED (" + ex.Status + ")";
                     }
                     Log(string.Format("{0,-28} {1}  {2} ms", new Uri(u).Host, res, sw.ElapsedMilliseconds));
+                    if (res.StartsWith("OK")) okCount++;
                 }
+                PushStats(okCount, urls.Length);
                 BeginInvoke(new Action(() => testBtn.Enabled = true));
             });
             t.IsBackground = true;
@@ -1370,7 +1510,7 @@ namespace NetUnblock
                 var pkt = new byte[n];
                 Array.Copy(buf, pkt, n);
                 var client = from;
-                ThreadPool.QueueUserWorkItem(delegate { Handle(sock, pkt, client); });
+                new Thread(() => Handle(sock, pkt, client)) { IsBackground = true }.Start();
             }
         }
 
@@ -1388,8 +1528,44 @@ namespace NetUnblock
                 }
             }
             catch { }
-            // Ask every upstream at once and pass on the first answer. Asking them one after another
-            // made each lookup wait 3 s whenever the router's DNS did not answer.
+            string key = null;
+            try { int qe; ushort qt; string nm = ParseName(pkt, out qt, out qe); if (nm != null) key = nm + "/" + qt; } catch { }
+            try
+            {
+                byte[] resp = key == null ? null : FromCache(key, false);
+                if (resp == null)
+                {
+                    resp = Ask(pkt, upstreams);
+                    if (resp != null && key != null) Store(key, resp);
+                    // Nothing answered: an old answer is far better than a failed login.
+                    else if (resp == null && key != null) resp = FromCache(key, true);
+                }
+                if (resp == null) return;
+                resp[0] = pkt[0]; resp[1] = pkt[1];
+                string qname = key == null ? null : key.Substring(0, key.LastIndexOf('/'));
+                try { ReplaceBlocked(resp, qname); } catch { }
+                sock.SendTo(resp, client);
+            }
+            catch { }
+        }
+
+        // Some networks answer DNS over UDP only for names they have seen recently and silently drop the rest,
+        // so a game's first lookups fail ("failed to connect", "error connecting to the platform") and only a
+        // retry seconds later works. Ask every server over UDP at once and repeat quickly; if none has answered
+        // after a moment, ask Cloudflare and Google over TCP as well, which these networks leave alone.
+        static readonly IPEndPoint[] TcpServers = { new IPEndPoint(IPAddress.Parse("1.1.1.1"), 53), new IPEndPoint(IPAddress.Parse("8.8.8.8"), 53),
+                                                     new IPEndPoint(IPAddress.Parse("1.0.0.1"), 53) };
+
+        byte[] Ask(byte[] pkt, IPEndPoint[] upstreams)
+        {
+            byte[] result = null;
+            var done = new ManualResetEvent(false);
+            Action<byte[]> offer = r => { if (Interlocked.CompareExchange(ref result, r, null) == null) done.Set(); };
+            bool tcpStarted = false;
+            byte[] fallback = null;
+            var start = DateTime.UtcNow;
+            int[] resendAt = { 0, 400, 1000, 2000 };
+            int next = 0;
             try
             {
                 using (var u = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
@@ -1397,44 +1573,178 @@ namespace NetUnblock
                     u.IOControl(-1744830452, new byte[] { 0 }, null);   // ignore ICMP "unreachable" from dead servers
                     u.Bind(new IPEndPoint(IPAddress.Any, 0));
                     var rbuf = new byte[4096];
-                    for (int attempt = 0; attempt < 2; attempt++)
+                    while (true)
                     {
-                        foreach (var up in upstreams) { try { u.SendTo(pkt, up); } catch { } }
-                        var deadline = DateTime.UtcNow.AddMilliseconds(2000);
-                        while (DateTime.UtcNow < deadline)
+                        int ms = (int)(DateTime.UtcNow - start).TotalMilliseconds;
+                        if (result != null || ms > 4000) break;
+                        if (next < resendAt.Length && ms >= resendAt[next])
                         {
-                            int left = (int)(deadline - DateTime.UtcNow).TotalMilliseconds;
-                            if (left <= 0 || !u.Poll(left * 1000, SelectMode.SelectRead)) break;
-                            EndPoint r = new IPEndPoint(IPAddress.Any, 0);
-                            int m;
-                            try { m = u.ReceiveFrom(rbuf, ref r); } catch { continue; }
-                            // must be a reply to this query (same transaction id) from one of our servers
-                            if (m < 12 || rbuf[0] != pkt[0] || rbuf[1] != pkt[1]) continue;
-                            var rip = ((IPEndPoint)r).Address;
-                            if (!upstreams.Any(x => x.Address.Equals(rip))) continue;
-                            var resp = new byte[m];
-                            Array.Copy(rbuf, resp, m);
-                            if (rangeBlocked) try { ReplaceBlocked(resp); } catch { }
-                            sock.SendTo(resp, client);
-                            return;
+                            foreach (var up in upstreams) { try { u.SendTo(pkt, up); } catch { } }
+                            next++;
                         }
+                        if (!tcpStarted && ms >= 300)
+                        {
+                            tcpStarted = true;
+                            foreach (var ts in TcpServers)
+                            {
+                                var server = ts;
+                                new Thread(() => { var r = AskTcp(pkt, server); if (r != null) offer(r); }) { IsBackground = true }.Start();
+                            }
+                        }
+                        if (!u.Poll(50000, SelectMode.SelectRead)) continue;
+                        EndPoint from = new IPEndPoint(IPAddress.Any, 0);
+                        int m;
+                        try { m = u.ReceiveFrom(rbuf, ref from); } catch { continue; }
+                        // must be a reply to this query (same transaction id) from one of our servers
+                        if (m < 12 || rbuf[0] != pkt[0] || rbuf[1] != pkt[1]) continue;
+                        var rip = ((IPEndPoint)from).Address;
+                        if (!upstreams.Any(x => x.Address.Equals(rip))) continue;
+                        var resp = new byte[m];
+                        Array.Copy(rbuf, resp, m);
+                        // A "server failure" or a cut-short answer: keep waiting for a full one (TCP brings it),
+                        // but pass it on at the end rather than leave the program waiting for nothing.
+                        if ((resp[3] & 15) == 2 || (resp[2] & 2) != 0) { fallback = resp; continue; }
+                        offer(resp);
                     }
                 }
             }
             catch { }
+            // the TCP answers may still be on their way
+            if (result == null && tcpStarted) done.WaitOne(Math.Max(0, 4500 - (int)(DateTime.UtcNow - start).TotalMilliseconds));
+            return result ?? fallback;
+        }
+
+        static byte[] AskTcp(byte[] pkt, IPEndPoint server)
+        {
+            try
+            {
+                using (var s = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp))
+                {
+                    var ar = s.BeginConnect(server, null, null);
+                    if (!ar.AsyncWaitHandle.WaitOne(2000) || !s.Connected) return null;
+                    s.EndConnect(ar);
+                    s.ReceiveTimeout = 3000; s.SendTimeout = 2000; s.NoDelay = true;
+                    var q = new byte[pkt.Length + 2];
+                    q[0] = (byte)(pkt.Length >> 8); q[1] = (byte)pkt.Length;
+                    Array.Copy(pkt, 0, q, 2, pkt.Length);
+                    s.Send(q);
+                    var len = ReadExact(s, 2);
+                    if (len == null) return null;
+                    var resp = ReadExact(s, (len[0] << 8) | len[1]);
+                    if (resp == null || resp.Length < 12 || resp[0] != pkt[0] || resp[1] != pkt[1] || (resp[3] & 15) == 2) return null;
+                    return resp;
+                }
+            }
+            catch { return null; }
+        }
+
+        static byte[] ReadExact(Socket s, int n)
+        {
+            var b = new byte[n];
+            int got = 0;
+            while (got < n) { int r = s.Receive(b, got, n - got, SocketFlags.None); if (r <= 0) return null; got += r; }
+            return b;
+        }
+
+        // Answers we passed on, kept until their lifetime runs out, and for a day after that as a last resort.
+        class CacheEntry { public byte[] Data; public DateTime Saved, Fresh; public System.Collections.Generic.List<int> Ttls; }
+        readonly System.Collections.Generic.Dictionary<string, CacheEntry> cache = new System.Collections.Generic.Dictionary<string, CacheEntry>();
+
+        void Store(string key, byte[] resp)
+        {
+            int rcode = resp[3] & 15;
+            if (rcode != 0 && rcode != 3) return;            // keep real answers and "no such name" only
+            if ((resp[2] & 2) != 0) return;                  // cut short: let Windows ask again over TCP
+            var ttls = TtlOffsets(resp);
+            if (ttls == null) return;
+            int ttl = 300;
+            foreach (int o in ttls) ttl = Math.Min(ttl, (int)ReadU32(resp, o));
+            if (ttls.Count == 0 || rcode == 3) ttl = Math.Min(ttl, 60);
+            if (ttl <= 0) ttl = 1;
+            var now = DateTime.UtcNow;
+            lock (cache)
+            {
+                if (cache.Count > 4000) cache.Clear();
+                cache[key] = new CacheEntry { Data = (byte[])resp.Clone(), Saved = now, Fresh = now.AddSeconds(ttl), Ttls = ttls };
+            }
+        }
+
+        byte[] FromCache(string key, bool stale)
+        {
+            CacheEntry e;
+            lock (cache) if (!cache.TryGetValue(key, out e)) return null;
+            var now = DateTime.UtcNow;
+            if (!stale && now >= e.Fresh) return null;
+            if (stale && (now - e.Saved).TotalHours > 24) return null;
+            var r = (byte[])e.Data.Clone();
+            int passed = (int)(now - e.Saved).TotalSeconds;
+            foreach (int o in e.Ttls)
+            {
+                // count the lifetimes down; an old answer goes out with a short one so it is asked again soon
+                long t = stale ? 10 : Math.Max(1, ReadU32(r, o) - passed);
+                r[o] = (byte)(t >> 24); r[o + 1] = (byte)(t >> 16); r[o + 2] = (byte)(t >> 8); r[o + 3] = (byte)t;
+            }
+            return r;
+        }
+
+        static long ReadU32(byte[] p, int o) { return ((long)p[o] << 24) | ((long)p[o + 1] << 16) | ((long)p[o + 2] << 8) | p[o + 3]; }
+
+        // Where the lifetime (TTL) of each record sits in a DNS answer; null if the answer can't be read.
+        static System.Collections.Generic.List<int> TtlOffsets(byte[] p)
+        {
+            if (p.Length < 12) return null;
+            int qd = (p[4] << 8) | p[5], rr = ((p[6] << 8) | p[7]) + ((p[8] << 8) | p[9]) + ((p[10] << 8) | p[11]);
+            int off = 12;
+            var list = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < qd; i++) { off = SkipNameSafe(p, off); if (off < 0 || off + 4 > p.Length) return null; off += 4; }
+            for (int i = 0; i < rr; i++)
+            {
+                off = SkipNameSafe(p, off);
+                if (off < 0 || off + 10 > p.Length) return null;
+                int type = (p[off] << 8) | p[off + 1];
+                if (type != 41) list.Add(off + 4);           // the OPT record has no lifetime
+                int rdlen = (p[off + 8] << 8) | p[off + 9];
+                off += 10 + rdlen;
+                if (off > p.Length) return null;
+            }
+            return list;
+        }
+
+        static int SkipNameSafe(byte[] p, int off)
+        {
+            while (off < p.Length)
+            {
+                int l = p[off];
+                if (l == 0) return off + 1;
+                if ((l & 0xC0) == 0xC0) return off + 2 <= p.Length ? off + 2 : -1;
+                if (l > 63) return -1;
+                off += 1 + l;
+            }
+            return -1;
         }
 
         // Some networks drop a whole block of Cloudflare addresses (162.159.x.x): Discord, X, Medium, Vimeo, Quora...
         // Every Cloudflare address serves every Cloudflare site, so swap those for one that works here.
         volatile bool rangeBlocked;
 
+        // A full secure handshake, not just a connection: some networks let the connection start and then cut it.
         static bool Reachable(string ip)
         {
             using (var s = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp))
                 try
                 {
                     var ar = s.BeginConnect(IPAddress.Parse(ip), 443, null, null);
-                    return ar.AsyncWaitHandle.WaitOne(3000) && s.Connected;
+                    if (!ar.AsyncWaitHandle.WaitOne(3000) || !s.Connected) return false;
+                    s.EndConnect(ar);
+                    s.ReceiveTimeout = 4000; s.SendTimeout = 4000;
+                    using (var ns = new NetworkStream(s, false))
+                    using (var tls = new System.Net.Security.SslStream(ns, false, delegate { return true; }))
+                    {
+                        var hs = tls.BeginAuthenticateAsClient("www.cloudflare.com", null, System.Security.Authentication.SslProtocols.Tls12, false, null, null);
+                        if (!hs.AsyncWaitHandle.WaitOne(5000)) return false;
+                        tls.EndAuthenticateAsClient(hs);
+                        return tls.IsAuthenticated;
+                    }
                 }
                 catch { return false; }
         }
@@ -1459,10 +1769,165 @@ namespace NetUnblock
             return o + 1;
         }
 
-        void Swap(byte[] p, int o) { if (p[o] == 162 && p[o + 1] == 159) Array.Copy(cfIp, 0, p, o, 4); }
-
-        void ReplaceBlocked(byte[] p)
+        void Swap(byte[] p, int o, string name)
         {
+            if (rangeBlocked && p[o] == 162 && p[o + 1] == 159) { Array.Copy(cfIp, 0, p, o, 4); return; }
+            uint ip = (uint)(p[o] << 24 | p[o + 1] << 16 | p[o + 2] << 8 | p[o + 3]);
+            uint good;
+            lock (cut) if (name == null || !cut.Contains(ip) || !alt.TryGetValue(name, out good)) return;
+            p[o] = (byte)(good >> 24); p[o + 1] = (byte)(good >> 16); p[o + 2] = (byte)(good >> 8); p[o + 3] = (byte)good;
+        }
+
+        // ---- Addresses the network cuts off ----
+        // Some networks reset every secure connection to one particular server address, whatever site is asked
+        // for, while the same site's other addresses work. Addresses that sites answer with are checked in the
+        // background (a handshake that names no blocked site); when one turns out to be cut, the same site is
+        // looked up as if from other places in the world, and a working address is handed out from then on.
+        readonly System.Collections.Generic.HashSet<uint> cut = new System.Collections.Generic.HashSet<uint>();
+        readonly System.Collections.Generic.HashSet<uint> probed = new System.Collections.Generic.HashSet<uint>();
+        readonly System.Collections.Generic.Dictionary<string, uint> alt = new System.Collections.Generic.Dictionary<string, uint>();
+        readonly System.Collections.Generic.HashSet<string> seeking = new System.Collections.Generic.HashSet<string>();
+        readonly System.Collections.Generic.Dictionary<string, DateTime> sought = new System.Collections.Generic.Dictionary<string, DateTime>();
+        int probing;
+
+        // A new network blocks different things: start over.
+        public void ForgetAddresses()
+        {
+            lock (cut) { cut.Clear(); probed.Clear(); alt.Clear(); sought.Clear(); }
+        }
+
+        static bool Public(uint ip)
+        {
+            uint a = ip >> 24, b = (ip >> 16) & 255;
+            return !(a == 10 || a == 127 || a == 0 || a >= 224 || (a == 172 && b >= 16 && b < 32) || (a == 192 && b == 168) ||
+                     (a == 169 && b == 254) || (a == 100 && b >= 64 && b < 128) || (a == 162 && b == 159));
+        }
+
+        void Inspect(string name, System.Collections.Generic.List<uint> ips)
+        {
+            foreach (uint ip in ips)
+            {
+                if (!Public(ip)) continue;
+                bool known;
+                lock (cut)
+                {
+                    known = cut.Contains(ip);
+                    DateTime last;
+                    bool recent = sought.TryGetValue(name, out last) && (DateTime.UtcNow - last).TotalMinutes < 20;
+                    if (known && !recent && seeking.Add(name)) { string n = name; uint i = ip; ThreadPool.QueueUserWorkItem(delegate { Seek(n, i); }); }
+                    if (known || probed.Contains(ip) || probing >= 4 || probed.Count > 3000) continue;
+                    probed.Add(ip); probing++;
+                }
+                string nm = name; uint addr = ip;
+                new Thread(() =>
+                {
+                    try
+                    {
+                        // cut = resets a neutral handshake twice, while the connection itself opens
+                        if (Handshake(addr, "www.example.com") == "reset" && Handshake(addr, nm) == "reset" && Handshake(addr, "www.example.com") == "reset")
+                        {
+                            lock (cut) cut.Add(addr);
+                            log("Address " + Ip4(addr) + " is cut off on this network; looking for another one for " + nm + ".");
+                            lock (cut) { if (!seeking.Add(nm)) return; }
+                            Seek(nm, addr);
+                        }
+                    }
+                    catch { }
+                    finally { lock (cut) probing--; }
+                }) { IsBackground = true }.Start();
+            }
+        }
+
+        static string Ip4(uint ip) { return (ip >> 24) + "." + ((ip >> 16) & 255) + "." + ((ip >> 8) & 255) + "." + (ip & 255); }
+
+        // "ok", "reset", or "none" (no connection / other failure)
+        static string Handshake(uint ip, string sni)
+        {
+            using (var s = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp))
+                try
+                {
+                    var ar = s.BeginConnect(IPAddress.Parse(Ip4(ip)), 443, null, null);
+                    if (!ar.AsyncWaitHandle.WaitOne(3000) || !s.Connected) return "none";
+                    s.EndConnect(ar);
+                    s.ReceiveTimeout = 4000; s.SendTimeout = 4000;
+                    using (var ns = new NetworkStream(s, false))
+                    using (var tls = new System.Net.Security.SslStream(ns, false, delegate { return true; }))
+                    {
+                        var hs = tls.BeginAuthenticateAsClient(sni, null, System.Security.Authentication.SslProtocols.Tls12, false, null, null);
+                        if (!hs.AsyncWaitHandle.WaitOne(5000)) return "none";
+                        try { tls.EndAuthenticateAsClient(hs); return "ok"; }
+                        catch (Exception ex)
+                        {
+                            for (var e = ex; e != null; e = e.InnerException)
+                            {
+                                var se = e as SocketException;
+                                if (se != null && se.SocketErrorCode == SocketError.ConnectionReset) return "reset";
+                            }
+                            return "none";   // a refused handshake still means the address can be reached
+                        }
+                    }
+                }
+                catch { return "none"; }
+        }
+
+        // Ask Google's DNS for the site as seen from other networks, and keep the first address that works.
+        static readonly string[] Elsewhere = { "8.8.8.0", "1.1.1.0", "49.36.0.0", "52.74.0.0", "13.112.0.0", "3.0.0.0", "185.60.0.0", "101.0.0.0", "203.0.113.0", "103.21.244.0" };
+
+        void Seek(string name, uint bad)
+        {
+            try
+            {
+                var tried = new System.Collections.Generic.HashSet<uint>();
+                foreach (var where in Elsewhere)
+                {
+                    foreach (uint ip in LookupFrom(name, where))
+                    {
+                        lock (cut) if (cut.Contains(ip)) continue;
+                        if (!Public(ip) || !tried.Add(ip) || tried.Count > 12) continue;
+                        if (Handshake(ip, name) == "ok")
+                        {
+                            lock (cut) alt[name] = ip;
+                            log("Using " + Ip4(ip) + " for " + name + " instead.");
+                            if (Changed != null) Changed();
+                            return;
+                        }
+                    }
+                }
+            }
+            catch { }
+            finally { lock (cut) { seeking.Remove(name); sought[name] = DateTime.UtcNow; } }
+        }
+
+        // An A lookup over TCP to 8.8.8.8 that says which network it is for (EDNS client subnet, /24).
+        static System.Collections.Generic.List<uint> LookupFrom(string name, string subnet)
+        {
+            var res = new System.Collections.Generic.List<uint>();
+            var ms = new MemoryStream();
+            var rnd = new Random();
+            ms.Write(new byte[] { (byte)rnd.Next(256), (byte)rnd.Next(256), 1, 0, 0, 1, 0, 0, 0, 0, 0, 1 }, 0, 12);
+            foreach (var label in name.Split('.')) { var b = Encoding.ASCII.GetBytes(label); ms.WriteByte((byte)b.Length); ms.Write(b, 0, b.Length); }
+            ms.Write(new byte[] { 0, 0, 1, 0, 1 }, 0, 5);
+            var net = IPAddress.Parse(subnet).GetAddressBytes();
+            ms.Write(new byte[] { 0, 0, 41, 16, 0, 0, 0, 0, 0, 0, 11, 0, 8, 0, 7, 0, 1, 24, 0, net[0], net[1], net[2] }, 0, 22);
+            var q = ms.ToArray();
+            var resp = AskTcp(q, new IPEndPoint(IPAddress.Parse("8.8.8.8"), 53));
+            if (resp == null) return res;
+            var offs = TtlOffsets(resp);
+            if (offs == null) return res;
+            int an = (resp[6] << 8) | resp[7];
+            for (int i = 0; i < offs.Count && i < an; i++)
+            {
+                // a record is: name, type, class, lifetime, data length, data
+                int rdlen = (resp[offs[i] + 4] << 8) | resp[offs[i] + 5];
+                int typ = (resp[offs[i] - 4] << 8) | resp[offs[i] - 3];
+                if (typ == 1 && rdlen == 4) { int d = offs[i] + 6; res.Add((uint)(resp[d] << 24 | resp[d + 1] << 16 | resp[d + 2] << 8 | resp[d + 3])); }
+            }
+            return res;
+        }
+
+        void ReplaceBlocked(byte[] p, string name)
+        {
+            var seen = new System.Collections.Generic.List<uint>();
             int o = 12;
             for (int q = (p[4] << 8) | p[5]; q > 0; q--) o = SkipName(p, o) + 4;
             for (int n = (p[6] << 8) | p[7]; n > 0; n--)
@@ -1470,17 +1935,18 @@ namespace NetUnblock
                 o = SkipName(p, o);
                 int type = (p[o] << 8) | p[o + 1], len = (p[o + 8] << 8) | p[o + 9], end = o + 10 + len;
                 o += 10;
-                if (type == 1 && len == 4) Swap(p, o);
+                if (type == 1 && len == 4) { seen.Add((uint)(p[o] << 24 | p[o + 1] << 16 | p[o + 2] << 8 | p[o + 3])); Swap(p, o, name); }
                 else if (type == 65)   // HTTPS record: browsers also read addresses from its "ipv4hint" (key 4)
                     for (int k = SkipName(p, o + 2); k + 4 <= end; )
                     {
                         int key = (p[k] << 8) | p[k + 1], l = (p[k + 2] << 8) | p[k + 3];
                         k += 4;
-                        if (key == 4) for (int i = k; i + 4 <= k + l && i + 4 <= end; i += 4) Swap(p, i);
+                        if (key == 4) for (int i = k; i + 4 <= k + l && i + 4 <= end; i += 4) Swap(p, i, name);
                         k += l;
                     }
                 o = end;
             }
+            if (name != null && seen.Count > 0) Inspect(name, seen);
         }
 
         bool IsDiscord(string name)
@@ -1613,7 +2079,7 @@ namespace NetUnblock
         {
             try
             {
-                string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NetUnblock", "WebView2");
+                string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Z-NetUnblock", "WebView2");
                 var env = await Microsoft.Web.WebView2.Core.CoreWebView2Environment.CreateAsync(null, data);
                 await view.EnsureCoreWebView2Async(env);
                 var c = view.CoreWebView2;
@@ -1635,10 +2101,17 @@ namespace NetUnblock
                              e.ProcessFailedKind == Microsoft.Web.WebView2.Core.CoreWebView2ProcessFailedKind.RenderProcessUnresponsive) view.BeginInvoke(new Action(Reload));
                 };
                 c.NavigationCompleted += (s, e) => { if (!e.IsSuccess) view.BeginInvoke(new Action(Reload)); else Watch(); };
-                c.Navigate("https://netunblock.app/index.html");
+                c.Navigate("https://netunblock.app/" + Page);
                 ready = true;
             }
             catch (Exception ex) { onFail(ex.Message); }
+        }
+
+        public static string Page = "index.html";
+        public void Go(string page)
+        {
+            Page = page;
+            try { if (view != null && view.CoreWebView2 != null) view.CoreWebView2.Navigate("https://netunblock.app/" + Page); } catch { }
         }
 
         public void Run(string js)
@@ -1695,7 +2168,7 @@ namespace NetUnblock
         {
             if (!ready || reloads >= 3) return;
             reloads++;
-            try { view.CoreWebView2.Navigate("https://netunblock.app/index.html?r=" + reloads); } catch { }
+            try { view.CoreWebView2.Navigate("https://netunblock.app/" + Page + "?r=" + reloads); } catch { }
         }
 
         public void Dispose()
@@ -1749,7 +2222,7 @@ namespace NetUnblock
             SuspendLayout();
             AutoScaleDimensions = new SizeF(96f, 96f);
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = "Support NetUnblock";
+            Text = "Support Z-NetUnblock";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false; MinimizeBox = false; ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
@@ -1799,9 +2272,16 @@ namespace NetUnblock
                 return File.Exists(f) ? System.Reflection.Assembly.LoadFrom(f) : null;
             };
             bool created;
-            using (var showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "NetUnblock_Show", out created))
+            var showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "ZNetUnblock_Show", out created);
             {
                 // Already running (maybe hidden in the tray): ask that copy to show its window.
+                // Just switched builds: the old copy is still closing, so wait for it instead of showing it.
+                bool switched = Environment.GetCommandLineArgs().Any(a => a == "--switched");
+                for (int i = 0; !created && switched && i < 60; i++)
+                {
+                    showSignal.Dispose(); Thread.Sleep(250);
+                    showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "ZNetUnblock_Show", out created);
+                }
                 if (!created) { showSignal.Set(); return; }
                 Application.EnableVisualStyles();
                 var form = new MainForm();

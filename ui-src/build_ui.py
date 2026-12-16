@@ -12,6 +12,6 @@ b=html.index(end,html.index('function frame(t)'))+len(end)
 html=html[:a]+js+'\n'+app+html[b:]
 html=html.replace('</style>',css+'</style>',1)
 import re
-html=re.sub(r'<title>.*?</title>','<title>NetUnblock</title>',html,1)
+html=re.sub(r'<title>.*?</title>','<title>NetUnblock</title>',html,1);html=re.sub(r'(?<!Z-)(?<!from )NetUnblock','Z-NetUnblock',html)
 out=os.path.join(D,'..','src','ui','index.html');os.makedirs(os.path.dirname(out),exist_ok=True)
 open(out,'w',encoding='utf-8').write(html);print(out,len(html))

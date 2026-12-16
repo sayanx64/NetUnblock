@@ -343,7 +343,7 @@ namespace NetUnblock
         static HttpWebRequest Ask(string url)
         {
             var r = (HttpWebRequest)WebRequest.Create(url);
-            r.UserAgent = "NetUnblock"; r.ReadWriteTimeout = 20000;
+            r.UserAgent = "Z-NetUnblock"; r.ReadWriteTimeout = 20000;
             r.Timeout = 60000;   // Windows spends 21 s on a dead address before it tries the next one
             return r;
         }

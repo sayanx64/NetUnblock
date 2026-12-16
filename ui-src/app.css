@@ -32,7 +32,7 @@
   .sw2::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#bbb;transition:left .3s cubic-bezier(.5,1.6,.4,1),background .3s}
   .arow.on .sw2{background:color-mix(in srgb,var(--ac,#ffb3c8) 60%,#000)}
   .arow.on .sw2::after{left:23px;background:#fff}
-  .alink{margin-top:auto;display:flex;justify-content:space-between;font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.55)}
+  .alink{margin-top:auto;display:flex;flex-wrap:wrap;row-gap:6px;column-gap:10px;justify-content:space-between;font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.55)}
   .alink span{cursor:pointer;transition:color .2s}
   .alink span:hover{color:#fff}
   #logs .lines{flex:1;overflow-y:auto;font-family:Consolas,monospace;font-size:11px;line-height:1.55;color:rgba(255,255,255,.8);white-space:pre-wrap;padding-right:6px}
@@ -113,3 +113,9 @@
   .tb i.up{color:#8fe3a8}
   #logs .nbtns{display:flex;gap:10px}
   #logs .nbtns .lbtn{flex:1;text-align:center}
+  #news .nlist{display:flex;flex-direction:column;gap:12px;overflow:auto}
+  #news .nrow b{display:block;font-weight:600;font-size:13px;color:#fff;letter-spacing:.5px}
+  #news .nrow small{display:block;margin-top:3px;font-size:11.5px;line-height:1.45;color:rgba(255,255,255,.72)}
+  #news .nbtns{margin-top:auto;display:flex}
+  #news .lbtn{flex:1;text-align:center;padding:10px 0;border-radius:8px;border:1px solid color-mix(in srgb,var(--ac,#ffb3c8) 60%,transparent);cursor:pointer;font-size:12px;letter-spacing:2px;color:#fff}
+  #news .lbtn:hover{background:color-mix(in srgb,var(--ac,#ffb3c8) 20%,transparent)}

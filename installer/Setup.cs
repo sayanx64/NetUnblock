@@ -17,13 +17,13 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("NetUnblock Setup")]
-[assembly: AssemblyProduct("NetUnblock")]
-[assembly: AssemblyCompany("NetUnblock")]
-[assembly: AssemblyDescription("NetUnblock Setup")]
+[assembly: AssemblyTitle("Z-NetUnblock Setup")]
+[assembly: AssemblyProduct("Z-NetUnblock")]
+[assembly: AssemblyCompany("Z-NetUnblock")]
+[assembly: AssemblyDescription("Z-NetUnblock Setup")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 violet-non-rendered-object. MIT License.")]
-[assembly: AssemblyVersion("1.6.0.0")]
-[assembly: AssemblyFileVersion("1.6.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
 
 namespace NetUnblockSetup
 {
@@ -34,6 +34,9 @@ namespace NetUnblockSetup
         {
             Application.EnableVisualStyles();
             bool quiet = args.Any(a => a.Equals("/quiet", StringComparison.OrdinalIgnoreCase) || a.Equals("/S"));
+            // /build=g or /build=z picks the engine build for quiet installs.
+            var bArg = args.FirstOrDefault(a => a.StartsWith("/build=", StringComparison.OrdinalIgnoreCase));
+            if (bArg != null) Installer.Build = bArg.Substring(7).ToLower() == "g" ? "g" : "z";
 
             if (args.Contains("--uninstall"))
             {
@@ -41,7 +44,7 @@ namespace NetUnblockSetup
                 if (!args.Contains("--from-temp"))
                 {
                     string self = Application.ExecutablePath;
-                    string tmp = Path.Combine(Path.GetTempPath(), "NetUnblock-Uninstall-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".exe");
+                    string tmp = Path.Combine(Path.GetTempPath(), "Z-NetUnblock-Uninstall-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".exe");
                     File.Copy(self, tmp, true);
                     var child = Process.Start(new ProcessStartInfo(tmp, "--uninstall --from-temp --dir \"" + Path.GetDirectoryName(self) + "\"" + (quiet ? " /quiet" : ""))
                     { UseShellExecute = false });
@@ -60,8 +63,10 @@ namespace NetUnblockSetup
             if (quiet)
             {
                 string dir = Core.InstalledDir() ?? Core.DefaultDir;
-                var res = Installer.Install(dir, true, Core.ServiceExists(), s => { });
-                Installer.LaunchApp(dir, false, res.Autostart);
+                // Started by the old NetUnblock's Update button: take over its auto-start and show the new window.
+                bool fromOld = OldNetUnblock.Present();
+                var res = Installer.Install(dir, true, Core.ServiceExists() || OldNetUnblock.HadAutostart(), s => { });
+                Installer.LaunchApp(dir, fromOld, res.Autostart);
                 return res.Error == null ? 0 : 1;
             }
             Application.Run(new SetupForm());
@@ -72,15 +77,15 @@ namespace NetUnblockSetup
     // ------------------------------------------------------------------ shared helpers
     static class Core
     {
-        public const string Version = "1.6.0";
-        public const string ServiceName = "NetUnblock";
-        public const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NetUnblock";
-        public const string HostsBegin = "# NetUnblock-Discord BEGIN";
-        public const string HostsEnd = "# NetUnblock-Discord END";
+        public const string Version = "2.0.0";
+        public const string ServiceName = "ZNetUnblock";
+        public const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Z-NetUnblock";
+        public const string HostsBegin = "# Z-NetUnblock-Discord BEGIN";
+        public const string HostsEnd = "# Z-NetUnblock-Discord END";
         public static readonly string Sys = Environment.SystemDirectory;
-        public static readonly string DefaultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "NetUnblock");
-        public static string StartMenuLnk { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), "NetUnblock.lnk"); } }
-        public static string DesktopLnk { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), "NetUnblock.lnk"); } }
+        public static readonly string DefaultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Z-NetUnblock");
+        public static string StartMenuLnk { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), "Z-NetUnblock.lnk"); } }
+        public static string DesktopLnk { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), "Z-NetUnblock.lnk"); } }
 
         [DllImport("dnsapi.dll")] static extern uint DnsFlushResolverCache();
 
@@ -152,12 +157,14 @@ namespace NetUnblockSetup
                     string img = k == null ? "" : (k.GetValue("ImagePath") as string ?? "");
                     int a = img.IndexOf('"'), b = a >= 0 ? img.IndexOf('"', a + 1) : -1;
                     string exe = b > a ? img.Substring(a + 1, b - a - 1) : img.Split(' ')[0];
-                    if (exe.EndsWith("nu-engine.exe", StringComparison.OrdinalIgnoreCase) || exe.EndsWith("goodbyedpi.exe", StringComparison.OrdinalIgnoreCase))
+                    if (exe.EndsWith("zu-engine.exe", StringComparison.OrdinalIgnoreCase))
                         add(Path.GetDirectoryName(Path.GetDirectoryName(exe)));
+                    else if (exe.EndsWith(@"\g\nu-engine.exe", StringComparison.OrdinalIgnoreCase))
+                        add(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(exe))));
                 }
             }
             catch { }
-            string xml = RunOut(Path.Combine(Sys, "schtasks.exe"), "/Query /XML /TN \"NetUnblock\"");
+            string xml = RunOut(Path.Combine(Sys, "schtasks.exe"), "/Query /XML /TN \"Z-NetUnblock\"");
             int c = xml.IndexOf("<Command>"), e = xml.IndexOf("</Command>");
             if (c >= 0 && e > c)
             {
@@ -169,7 +176,7 @@ namespace NetUnblockSetup
 
         public static void KillAll()
         {
-            foreach (var name in new[] { "NetUnblock", "nu-engine", "goodbyedpi" })
+            foreach (var name in new[] { "Z-NetUnblock", "zu-engine", "nu-engine" })
                 foreach (var p in Process.GetProcessesByName(name))
                     try { p.Kill(); p.WaitForExit(5000); } catch { }
         }
@@ -185,8 +192,8 @@ namespace NetUnblockSetup
             }
             catch { }
             Run(Path.Combine(Sys, "sc.exe"), "delete " + ServiceName);
-            Run(Path.Combine(Sys, "schtasks.exe"), "/Delete /F /TN \"NetUnblock\"");
-            foreach (var p in Process.GetProcessesByName("nu-engine")) try { p.Kill(); } catch { }
+            Run(Path.Combine(Sys, "schtasks.exe"), "/Delete /F /TN \"Z-NetUnblock\"");
+            foreach (var p in Process.GetProcessesByName("zu-engine").Concat(Process.GetProcessesByName("nu-engine"))) try { p.Kill(); } catch { }
         }
 
         static Dictionary<string, string> ReadSettings(string file)
@@ -263,7 +270,8 @@ namespace NetUnblockSetup
             catch { }
         }
 
-        public static void RemoveHostsBlock()
+        public static void RemoveHostsBlock() { RemoveHostsBlock(HostsBegin, HostsEnd); }
+        public static void RemoveHostsBlock(string HostsBegin, string HostsEnd)
         {
             string hosts = Path.Combine(Sys, @"drivers\etc\hosts");
             try
@@ -333,20 +341,20 @@ namespace NetUnblockSetup
         public const string Guide =
             "READ THIS BEFORE USE\r\n\r\n" +
             "Which mode?\r\n" +
-            "  - Mode 5 (Recommended): use it for everything - games, game launchers, Discord, Steam and websites.\r\n" +
-            "  - Something still won't connect? Click STOP, pick Mode 1, click START. Still not? Try Mode 2, 3, then 4.\r\n" +
+            "  - Mode 1 (Recommended): use it for everything - games, game launchers, Discord, Steam and websites.\r\n" +
+            "  - Something still won't connect? Click STOP, pick Mode 2, click START. Still not? Try Mode 3, then 4.\r\n" +
             "  - \"Test sites\" quickly checks if the current mode works.\r\n\r\n" +
             "Games\r\n" +
             "  - Works for game launchers, logins, updates and anti-cheat in most games.\r\n" +
             "  - Valorant: also tick \"Valorant fix\", then restart the Riot Client.\r\n" +
-            "  - Ping or lag inside a match comes from your Wi-Fi or internet, not from NetUnblock.\r\n\r\n" +
+            "  - Ping or lag inside a match comes from your Wi-Fi or internet, not from Z-NetUnblock.\r\n\r\n" +
             "Discord\r\n" +
             "  - Tick \"Discord fix\", then fully quit Discord (tray icon > Quit Discord) and open it again.\r\n\r\n" +
             "Good to know\r\n" +
-            "  - The X button hides NetUnblock to the tray; it keeps working. Right-click the tray icon > Exit turns it off.\r\n" +
-            "  - Don't Exit NetUnblock during a game match, or the game will disconnect.\r\n" +
+            "  - The X button hides Z-NetUnblock to the tray; it keeps working. Right-click the tray icon > Exit turns it off.\r\n" +
+            "  - Don't Exit Z-NetUnblock during a game match, or the game will disconnect.\r\n" +
             "  - Tick \"Run automatically when Windows starts\" so it is always on.\r\n" +
-            "  - To remove it: Settings > Apps > NetUnblock > Uninstall.";
+            "  - To remove it: Settings > Apps > Z-NetUnblock > Uninstall.";
     }
 
     // ------------------------------------------------------------------ install
@@ -354,12 +362,15 @@ namespace NetUnblockSetup
 
     static class Installer
     {
+        public static string Build;
         public static InstallResult Install(string dir, bool desktop, bool autostart, Action<string> step)
         {
             var res = new InstallResult { Autostart = autostart };
             try
             {
-                step("Closing NetUnblock...");
+                step("Closing Z-NetUnblock...");
+                string[] fromOld = null;
+                if (OldNetUnblock.Present()) { step("Moving from NetUnblock..."); fromOld = OldNetUnblock.Remove(); }
                 var oldDirs = Core.KnownDirs();
                 if (!oldDirs.Any(d => d.Equals(dir, StringComparison.OrdinalIgnoreCase)) && Directory.Exists(dir)) oldDirs.Insert(0, dir);
                 Core.KillAll();
@@ -384,27 +395,37 @@ namespace NetUnblockSetup
 
                 // Keep the user's settings (mode, Discord / Valorant fix) from an older copy.
                 string settings = Path.Combine(dir, "settings.txt");
+                if (!File.Exists(settings) && fromOld != null) { try { File.WriteAllLines(settings, fromOld); } catch { } }
                 if (!File.Exists(settings))
                 {
                     var old = Core.KnownDirs().Concat(oldDirs).Select(d => Path.Combine(d, "settings.txt")).FirstOrDefault(File.Exists);
                     if (old != null) { try { File.Copy(old, settings); Core.StripDnsBackup(settings); } catch { } }
                 }
+                // Engine build chosen in Setup ("z" or "g"); null keeps what an older copy used.
+                if (Build != null)
+                    try
+                    {
+                        var lines = File.Exists(settings) ? File.ReadAllLines(settings).Where(l => !l.Trim().StartsWith("build=")).ToList() : new System.Collections.Generic.List<string>();
+                        lines.Add("build=" + Build);
+                        File.WriteAllLines(settings, lines.ToArray());
+                    }
+                    catch { }
 
                 step("Registering...");
-                string exe = Path.Combine(dir, "NetUnblock.exe");
+                string exe = Path.Combine(dir, "Z-NetUnblock.exe");
                 string uninst = Path.Combine(dir, "Uninstall.exe");
                 if (!Application.ExecutablePath.Equals(uninst, StringComparison.OrdinalIgnoreCase))
                     File.Copy(Application.ExecutablePath, uninst, true);
 
-                Core.CreateShortcut(Core.StartMenuLnk, exe, "", "NetUnblock");
-                if (desktop) Core.CreateShortcut(Core.DesktopLnk, exe, "", "NetUnblock");
+                Core.CreateShortcut(Core.StartMenuLnk, exe, "", "Z-NetUnblock");
+                if (desktop) Core.CreateShortcut(Core.DesktopLnk, exe, "", "Z-NetUnblock");
                 else try { File.Delete(Core.DesktopLnk); } catch { }
 
                 using (var k = Registry.LocalMachine.CreateSubKey(Core.UninstallKey))
                 {
-                    k.SetValue("DisplayName", "NetUnblock");
+                    k.SetValue("DisplayName", "Z-NetUnblock");
                     k.SetValue("DisplayVersion", Core.Version);
-                    k.SetValue("Publisher", "NetUnblock");
+                    k.SetValue("Publisher", "Z-NetUnblock");
                     k.SetValue("DisplayIcon", exe + ",0");
                     k.SetValue("InstallLocation", dir);
                     k.SetValue("UninstallString", "\"" + uninst + "\" --uninstall");
@@ -448,7 +469,7 @@ namespace NetUnblockSetup
         {
             if (!show && !autostart) return;
             string args = (show ? "" : "--tray ") + (autostart ? "--setup-autostart" : "");
-            try { Process.Start(new ProcessStartInfo(Path.Combine(dir, "NetUnblock.exe"), args.Trim()) { WorkingDirectory = dir, UseShellExecute = false }); }
+            try { Process.Start(new ProcessStartInfo(Path.Combine(dir, "Z-NetUnblock.exe"), args.Trim()) { WorkingDirectory = dir, UseShellExecute = false }); }
             catch { }
         }
     }
@@ -459,8 +480,8 @@ namespace NetUnblockSetup
         public static int Run(string dir, bool quiet)
         {
             if (!quiet && Core.Ask(
-                    "Remove NetUnblock from this PC?\n\nThis turns it off and undoes everything it changed (auto-start, network DNS, Discord fix).",
-                    "Uninstall NetUnblock", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                    "Remove Z-NetUnblock from this PC?\n\nThis turns it off and undoes everything it changed (auto-start, network DNS, Discord fix).",
+                    "Uninstall Z-NetUnblock", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return 1;
 
             var dirs = Core.KnownDirs();
@@ -476,13 +497,13 @@ namespace NetUnblockSetup
             try { Registry.LocalMachine.DeleteSubKeyTree(Core.UninstallKey, false); } catch { }
 
             bool later = false;
-            if (!string.IsNullOrEmpty(dir) && File.Exists(Path.Combine(dir, "NetUnblock.exe")))
+            if (!string.IsNullOrEmpty(dir) && File.Exists(Path.Combine(dir, "Z-NetUnblock.exe")))
                 later = !DeleteAppFiles(dir);
 
             if (!quiet)
-                Core.Ask(later ? "NetUnblock has been removed. A few files will be deleted after you restart the PC."
-                                      : "NetUnblock has been removed.",
-                    "Uninstall NetUnblock", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Core.Ask(later ? "Z-NetUnblock has been removed. A few files will be deleted after you restart the PC."
+                                      : "Z-NetUnblock has been removed.",
+                    "Uninstall Z-NetUnblock", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
         }
 
@@ -491,11 +512,11 @@ namespace NetUnblockSetup
         {
             bool ok = true;
             var files = new List<string>();
-            foreach (var n in new[] { "NetUnblock.exe", "Uninstall.exe", "settings.txt" }) files.Add(Path.Combine(dir, n));
-            foreach (var sub in new[] { "bin", "licenses", "ui" })
+            foreach (var n in new[] { "Z-NetUnblock.exe", "Uninstall.exe", "settings.txt", "custom.txt" }) files.Add(Path.Combine(dir, n));
+            foreach (var sub in new[] { "bin", "licenses", "ui", "logs" })
             {
                 string d = Path.Combine(dir, sub);
-                if (Directory.Exists(d)) files.AddRange(Directory.GetFiles(d));
+                if (Directory.Exists(d)) files.AddRange(Directory.GetFiles(d, "*", SearchOption.AllDirectories));
             }
             foreach (var f in files)
             {
@@ -507,13 +528,113 @@ namespace NetUnblockSetup
                 }
                 if (!gone) { Core.MoveFileEx(f, null, Core.MOVEFILE_DELAY_UNTIL_REBOOT); ok = false; }
             }
-            foreach (var d in new[] { Path.Combine(dir, "bin"), Path.Combine(dir, "licenses"), Path.Combine(dir, "ui"), dir })
+            foreach (var d in new[] { @"bin\lua", @"bin\g", "bin", @"licenses\g", "licenses", @"ui\z", "ui", "logs" }.Select(x => Path.Combine(dir, x)).Concat(new[] { dir }))
             {
                 try { if (Directory.Exists(d) && !Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d); }
                 catch { }
                 if (Directory.Exists(d) && !ok) Core.MoveFileEx(d, null, Core.MOVEFILE_DELAY_UNTIL_REBOOT);
             }
             return ok;
+        }
+    }
+
+    // ------------------------------------------------------------------ moving from NetUnblock
+    // NetUnblock (1.x) becomes this app: its Update button downloads this setup and runs it with /quiet.
+    // The old copy is removed completely; its settings move over (its mode and theme belong to the G build).
+    static class OldNetUnblock
+    {
+        const string Key = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NetUnblock";
+        const string Service = "NetUnblock";
+
+        static bool ServiceThere()
+        {
+            try { return ServiceController.GetServices().Any(x => x.ServiceName == Service); } catch { return false; }
+        }
+
+        public static string Dir()
+        {
+            var tries = new List<string>();
+            try { using (var k = Registry.LocalMachine.OpenSubKey(Key)) if (k != null) tries.Add(k.GetValue("InstallLocation") as string); } catch { }
+            try
+            {
+                using (var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + Service))
+                {
+                    string img = k == null ? "" : (k.GetValue("ImagePath") as string ?? "");
+                    int a = img.IndexOf('"'), b = a >= 0 ? img.IndexOf('"', a + 1) : -1;
+                    string exe = b > a ? img.Substring(a + 1, b - a - 1) : img.Split(' ')[0];
+                    if (exe.EndsWith("nu-engine.exe", StringComparison.OrdinalIgnoreCase)) tries.Add(Path.GetDirectoryName(Path.GetDirectoryName(exe)));
+                }
+            }
+            catch { }
+            tries.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "NetUnblock"));
+            foreach (var d in tries)
+                try { if (!string.IsNullOrEmpty(d) && File.Exists(Path.Combine(d, "NetUnblock.exe"))) return d.TrimEnd('\\'); } catch { }
+            return null;
+        }
+
+        public static bool Present() { return Dir() != null || ServiceThere(); }
+        public static bool HadAutostart() { return ServiceThere(); }
+
+        // Returns the old settings, converted, or null.
+        public static string[] Remove()
+        {
+            string dir = Dir();
+            foreach (var n in new[] { "NetUnblock", "nu-engine" })
+                foreach (var p in Process.GetProcessesByName(n)) try { p.Kill(); p.WaitForExit(5000); } catch { }
+            try
+            {
+                using (var sc = new ServiceController(Service))
+                    if (sc.Status != ServiceControllerStatus.Stopped) { sc.Stop(); sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(10)); }
+            }
+            catch { }
+            Core.Run(Path.Combine(Core.Sys, "sc.exe"), "delete " + Service);
+            Core.Run(Path.Combine(Core.Sys, "schtasks.exe"), "/Delete /F /TN \"NetUnblock\"");
+            foreach (var p in Process.GetProcessesByName("nu-engine")) try { p.Kill(); } catch { }
+            Core.RemoveHostsBlock("# NetUnblock-Discord BEGIN", "# NetUnblock-Discord END");
+            foreach (var lnk in new[] { Environment.SpecialFolder.CommonPrograms, Environment.SpecialFolder.CommonDesktopDirectory, Environment.SpecialFolder.DesktopDirectory })
+                try { File.Delete(Path.Combine(Environment.GetFolderPath(lnk), "NetUnblock.lnk")); } catch { }
+            try { Registry.LocalMachine.DeleteSubKeyTree(Key, false); } catch { }
+            if (dir == null) return null;
+
+            string file = Path.Combine(dir, "settings.txt");
+            Core.RestoreDns(new[] { file });   // puts the network's own DNS back
+            var conv = new List<string>();
+            try
+            {
+                if (File.Exists(file))
+                    foreach (var raw in File.ReadAllLines(file))
+                    {
+                        string l = raw.Trim();
+                        int i = l.IndexOf('=');
+                        if (l.Length == 0 || l.StartsWith("dnsbak.") || l.StartsWith("news=")) continue;
+                        if (i < 0) { conv.Add("mode.g=" + l); continue; }   // v1.0/1.1: just the mode number
+                        string k = l.Substring(0, i), v = l.Substring(i + 1);
+                        if (k == "mode" || k == "theme") k += ".g";
+                        conv.Add(k + "=" + v);
+                    }
+            }
+            catch { }
+
+            // Only the old app's own files, never anything else in that folder.
+            foreach (var n in new[] { "NetUnblock.exe", "Uninstall.exe", "settings.txt", "NetUnblock-Update.exe" })
+                DeleteOrLater(Path.Combine(dir, n));
+            foreach (var sub in new[] { "bin", "licenses", "ui" })
+            {
+                string d = Path.Combine(dir, sub);
+                try { if (Directory.Exists(d)) foreach (var f in Directory.GetFiles(d, "*", SearchOption.AllDirectories)) DeleteOrLater(f); } catch { }
+            }
+            foreach (var d in new[] { @"bin\lua", "bin", "licenses", "ui", "" }.Select(x => Path.Combine(dir, x)))
+            {
+                try { if (Directory.Exists(d) && !Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d); } catch { }
+                if (Directory.Exists(d)) Core.MoveFileEx(d, null, Core.MOVEFILE_DELAY_UNTIL_REBOOT);
+            }
+            return conv.Count > 0 ? conv.ToArray() : null;
+        }
+
+        static void DeleteOrLater(string f)
+        {
+            if (!File.Exists(f)) return;
+            try { File.Delete(f); } catch { Core.MoveFileEx(f, null, Core.MOVEFILE_DELAY_UNTIL_REBOOT); }
         }
     }
 
@@ -529,6 +650,7 @@ namespace NetUnblockSetup
         Panel welcome, progress, finish;
         TextBox dirBox;
         CheckBox desktopBox, autoBox, openBox;
+        RadioButton zBox, gBox;
         Label stepLbl, finishLbl;
         ProgressBar bar;
         Button installBtn, cancelBtn, finishBtn;
@@ -538,7 +660,7 @@ namespace NetUnblockSetup
         {
             AutoScaleDimensions = new SizeF(96f, 96f);
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = "NetUnblock Setup";
+            Text = "Z-NetUnblock Setup";
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -549,7 +671,7 @@ namespace NetUnblockSetup
 
             PictureBox logo = new PictureBox { Location = new Point(24, 20), Size = new Size(48, 48), SizeMode = PictureBoxSizeMode.Zoom };
             try { logo.Image = new Icon(Icon, 48, 48).ToBitmap(); } catch { }
-            var title = new Label { Text = "NetUnblock " + Core.Version, Font = new Font("Segoe UI Semibold", 18f), AutoSize = true, Location = new Point(84, 18) };
+            var title = new Label { Text = "Z-NetUnblock " + Core.Version, Font = new Font("Segoe UI Semibold", 18f), AutoSize = true, Location = new Point(84, 18) };
             var sub = new Label { Text = "Open blocked games, apps and sites. No VPN, no lag.", ForeColor = Muted, AutoSize = true, Location = new Point(86, 52) };
             Controls.AddRange(new Control[] { logo, title, sub });
 
@@ -589,27 +711,30 @@ namespace NetUnblockSetup
             string existing = Core.InstalledDir();
             var intro = new Label { AutoSize = false, Location = new Point(24, 8), Size = new Size(512, 48), ForeColor = Fg,
                 Text = installed != null
-                    ? "NetUnblock " + installed + " is installed. Setup will update it to " + Core.Version + ". Your settings are kept."
-                    : "Setup will install NetUnblock on this PC. If an older copy is running, it will be closed and its settings kept." };
+                    ? "Z-NetUnblock " + installed + " is installed. Setup will update it to " + Core.Version + ". Your settings are kept."
+                    : "Setup will install Z-NetUnblock on this PC. If an older copy is running, it will be closed and its settings kept." };
             var dirLbl = new Label { Text = "Install to:", ForeColor = Muted, AutoSize = true, Location = new Point(24, 66) };
             dirBox = new TextBox { Text = existing ?? Core.DefaultDir, Location = new Point(24, 90), Width = 410, BackColor = Panel2, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle };
             var browse = NewButton("Browse...", false, new Point(444, 86), 92);
             browse.Height = 32;
             browse.Click += delegate
             {
-                using (var f = new FolderBrowserDialog { Description = "Choose a folder. NetUnblock will be installed in a NetUnblock folder inside it." })
-                    if (f.ShowDialog(this) == DialogResult.OK) dirBox.Text = Path.Combine(f.SelectedPath, "NetUnblock");
+                using (var f = new FolderBrowserDialog { Description = "Choose a folder. Z-NetUnblock will be installed in a Z-NetUnblock folder inside it." })
+                    if (f.ShowDialog(this) == DialogResult.OK) dirBox.Text = Path.Combine(f.SelectedPath, "Z-NetUnblock");
             };
             desktopBox = new CheckBox { Text = "Create a desktop shortcut", Checked = true, AutoSize = true, Location = new Point(24, 136) };
-            autoBox = new CheckBox { Text = "Start NetUnblock automatically when Windows starts", Checked = true, AutoSize = true, Location = new Point(24, 164) };
-            var lic = new LinkLabel { Text = "By installing you agree to the MIT License.", AutoSize = true, Location = new Point(24, 212), LinkColor = Muted, ActiveLinkColor = Fg, LinkArea = new LinkArea(31, 11), ForeColor = Muted };
+            autoBox = new CheckBox { Text = "Start Z-NetUnblock automatically when Windows starts", Checked = true, AutoSize = true, Location = new Point(24, 164) };
+            var buildLbl = new Label { Text = "Engine:", ForeColor = Muted, AutoSize = true, Location = new Point(24, 198) };
+            zBox = new RadioButton { Text = "Z build (new look, strongest)", Checked = true, AutoSize = true, Location = new Point(84, 196) };
+            gBox = new RadioButton { Text = "G build (classic window)", AutoSize = true, Location = new Point(316, 196) };
+            var lic = new LinkLabel { Text = "By installing you agree to the MIT License.", AutoSize = true, Location = new Point(24, 236), LinkColor = Muted, ActiveLinkColor = Fg, LinkArea = new LinkArea(31, 11), ForeColor = Muted };
             lic.LinkClicked += delegate { MessageBox.Show(this, License(), "License", MessageBoxButtons.OK); };
 
             installBtn = NewButton(installed != null ? "Update" : "Install", true, new Point(316, 318), 120);
             cancelBtn = NewButton("Cancel", false, new Point(446, 318), 90);
             installBtn.Click += delegate { StartInstall(); };
             cancelBtn.Click += delegate { Close(); };
-            welcome.Controls.AddRange(new Control[] { intro, dirLbl, dirBox, browse, desktopBox, autoBox, lic, installBtn, cancelBtn });
+            welcome.Controls.AddRange(new Control[] { intro, dirLbl, dirBox, browse, desktopBox, autoBox, buildLbl, zBox, gBox, lic, installBtn, cancelBtn });
             AcceptButton = installBtn;
         }
 
@@ -620,7 +745,7 @@ namespace NetUnblockSetup
                 using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip"))
                 using (var zip = new ZipArchive(s, ZipArchiveMode.Read))
                 {
-                    var e = zip.GetEntry("licenses/LICENSE-NetUnblock.txt") ?? zip.Entries.FirstOrDefault(x => x.Name == "LICENSE-NetUnblock.txt");
+                    var e = zip.GetEntry("licenses/LICENSE-Z-NetUnblock.txt") ?? zip.Entries.FirstOrDefault(x => x.Name == "LICENSE-Z-NetUnblock.txt");
                     if (e != null) using (var r = new StreamReader(e.Open())) return r.ReadToEnd();
                 }
             }
@@ -639,10 +764,10 @@ namespace NetUnblockSetup
         void BuildFinish()
         {
             finish = NewPage();
-            finishLbl = new Label { AutoSize = false, Location = new Point(24, 4), Size = new Size(512, 24), Font = new Font("Segoe UI Semibold", 11f), Text = "NetUnblock is installed." };
+            finishLbl = new Label { AutoSize = false, Location = new Point(24, 4), Size = new Size(512, 24), Font = new Font("Segoe UI Semibold", 11f), Text = "Z-NetUnblock is installed." };
             var guide = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Location = new Point(24, 34), Size = new Size(512, 268),
                 BackColor = Panel2, ForeColor = Fg, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 9.5f), Text = Core.Guide, TabStop = false };
-            openBox = new CheckBox { Text = "Open NetUnblock now", Checked = true, AutoSize = true, Location = new Point(24, 326) };
+            openBox = new CheckBox { Text = "Open Z-NetUnblock now", Checked = true, AutoSize = true, Location = new Point(24, 326) };
             finishBtn = NewButton("Finish", true, new Point(416, 318), 120);
             finishBtn.Click += delegate
             {
@@ -656,11 +781,12 @@ namespace NetUnblockSetup
         {
             string dir;
             try { dir = Path.GetFullPath(dirBox.Text.Trim()); }
-            catch { MessageBox.Show(this, "That folder path isn't valid.", "NetUnblock Setup"); return; }
+            catch { MessageBox.Show(this, "That folder path isn't valid.", "Z-NetUnblock Setup"); return; }
             if (Path.GetPathRoot(dir).TrimEnd('\\').Length >= dir.TrimEnd('\\').Length)
-            { MessageBox.Show(this, "Choose a folder, not a whole drive.", "NetUnblock Setup"); return; }
+            { MessageBox.Show(this, "Choose a folder, not a whole drive.", "Z-NetUnblock Setup"); return; }
             dirBox.Text = dir;
             bool desktop = desktopBox.Checked, auto = autoBox.Checked;
+            Installer.Build = gBox.Checked ? "g" : "z";
             Show(progress);
             ControlBox = false;
             var t = new Thread(() =>

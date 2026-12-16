@@ -1,4 +1,5 @@
-# Builds NetUnblock on GitHub's servers and publishes NetUnblock-Setup.exe as a release.
+# Builds Z-NetUnblock on GitHub's servers and publishes it as NetUnblock-Setup.exe (the name the
+# Update button of every version looks for).
 # Release notes come from .github/release-notes/<tag>.md.
 #
 # Run it by pushing a tag like v1.4.0, or from the Actions tab (Run workflow).
@@ -60,7 +61,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: NetUnblock-unsigned
-          path: dist/NetUnblock
+          path: dist/Z-NetUnblock
 
       - name: Sign with SignPath
         if: env.SIGNPATH_TOKEN != ''
@@ -73,18 +74,19 @@ jobs:
           github-artifact-id: ${{ steps.upload.outputs.artifact-id }}
           wait-for-completion: true
           wait-for-completion-timeout-in-seconds: 3600
-          output-artifact-directory: signed/NetUnblock
+          output-artifact-directory: signed/Z-NetUnblock
 
       - name: Make NetUnblock.zip
         shell: pwsh
         run: |
-          $src = if (Test-Path signed/NetUnblock) { "signed/NetUnblock" } else { "dist/NetUnblock" }
+          $src = if (Test-Path signed/Z-NetUnblock) { "signed/Z-NetUnblock" } else { "dist/Z-NetUnblock" }
           Write-Host "Packaging $src"
-          if (-not (Test-Path signed/NetUnblock)) { Write-Host "::warning::Not signed (SignPath not configured yet)" }
-          New-Item -ItemType Directory -Force out/NetUnblock | Out-Null
-          Copy-Item "$src/*" out/NetUnblock -Recurse
-          Compress-Archive -Force -Path out/NetUnblock -DestinationPath NetUnblock.zip
-          Get-ChildItem out/NetUnblock -Recurse -Include *.exe,*.dll,*.sys | ForEach-Object {
+          if (-not (Test-Path signed/Z-NetUnblock)) { Write-Host "::warning::Not signed (SignPath not configured yet)" }
+          New-Item -ItemType Directory -Force out/Z-NetUnblock | Out-Null
+          Copy-Item "$src/*" out/Z-NetUnblock -Recurse
+          Compress-Archive -Force -Path out/Z-NetUnblock -DestinationPath NetUnblock.zip
+          Copy-Item dist/Z-NetUnblock-Setup.exe dist/NetUnblock-Setup.exe
+          Get-ChildItem out/Z-NetUnblock -Recurse -Include *.exe,*.dll,*.sys | ForEach-Object {
             $s = Get-AuthenticodeSignature $_.FullName
             "{0,-20} {1}" -f $_.Name, $s.Status
           }
@@ -100,6 +102,6 @@ jobs:
         with:
           draft: false
           make_latest: true
-          name: NetUnblock ${{ steps.ver.outputs.version }}
+          name: Z-NetUnblock ${{ steps.ver.outputs.version }}
           body_path: .github/release-notes/${{ github.ref_name }}.md
           files: dist/NetUnblock-Setup.exe

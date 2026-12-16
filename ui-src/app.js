@@ -21,7 +21,7 @@ lan=el=>{if(el.dataset.opt)post('opt:'+el.dataset.opt+':'+(el.classList.contains
 setMode=(win,i)=>post('mode:'+MODES[i][0]);
 animToggle=el=>post('anim:'+(el.classList.contains('on')?1:0));
 
-window.nuState=s=>{S=Object.assign(S,s);if(S.ver)document.querySelectorAll('.ver').forEach(e=>e.textContent='v'+S.ver);
+window.nuState=s=>{S=Object.assign(S,s);if(s.news&&window.nuNewsCheck)nuNewsCheck();if(S.ver)document.querySelectorAll('.ver').forEach(e=>e.textContent='v'+S.ver);
   document.querySelectorAll('.win').forEach(w=>{
     _setMode(w,Math.max(0,MODES.findIndex(m=>+m[0]===S.mode)));
     if(w.classList.contains('off')===S.on)_tog(w.id);
@@ -60,7 +60,7 @@ window.nuAutoOpen=()=>document.querySelectorAll('.win').forEach(w=>w.classList.a
 const mk=(id,html)=>{const d=document.createElement('div');d.className='appsheet';d.id=id;d.innerHTML=html;document.body.appendChild(d);d.querySelector('.mx').onclick=()=>d.classList.remove('open');return d};
 const themes=mk('themes','<div class="mh"><span>Theme</span><i class="mx">✕</i></div><div class="tgrid"></div>'+
   '<div class="arow"><div>Animations<small>Turn off to keep the scene still</small></div><div class="sw2"></div></div>'+
-  '<div class="aup"><span></span><b></b></div><div class="alink"><span data-a="log">ACTIVITY</span><span data-a="test">TEST SITES</span><span data-a="net">NETWORK</span><span data-a="guide">GUIDE</span></div>');
+  '<div class="aup"><span></span><b></b></div><div class="alink"><span data-a="log">ACTIVITY</span><span data-a="test">TEST SITES</span><span data-a="net">NETWORK</span><span data-a="guide">GUIDE</span><span data-a="news">UPDATE INFO</span><span data-a="zbuild">Z BUILD</span></div>');
 const logs=mk('logs','<div class="mh"><span>Activity</span><i class="mx">✕</i></div><div class="lines"></div><div class="nbtns"><div class="lbtn" data-a="test">TEST SITES</div><div class="lbtn" data-a="report">COPY REPORT</div></div>');
 const logLines=logs.querySelector('.lines'),arow=themes.querySelector('.arow');
 logs.querySelector('[data-a=test]').onclick=()=>post('test');
@@ -71,6 +71,19 @@ themes.querySelector('[data-a=log]').onclick=()=>{themes.classList.remove('open'
 themes.querySelector('[data-a=test]').onclick=()=>{themes.classList.remove('open');openSheet(logs);post('test')};
 themes.querySelector('[data-a=net]').onclick=()=>{themes.classList.remove('open');openNet()};
 themes.querySelector('[data-a=guide]').onclick=()=>post('guide');
+// update info: opens by itself once after an update, then from Theme > UPDATE INFO
+const news=mk('news','<div class="mh"><span>Update info</span><i class="mx">✕</i></div><div class="nlist">'+
+  [['Two builds in one app','G build: this classic engine and window. Z build: the new engine with six animated themes. Switch any time (Theme sheet > Z BUILD).'],
+   ['Debug and Debug+ (Z build)','Checks every part one by one, shows where a problem comes from, and fixes what it can. Logs can be saved to the Desktop.'],
+   ['Smart mode picker (Z build)','Pick a mode in one tap, with power and speed shown for each.'],
+   ['Updating from NetUnblock','Your mode, Discord and Valorant fixes and auto-start carry over.']]
+  .map(([t,d])=>'<div class="nrow"><b>'+t+'</b><small>'+d+'</small></div>').join('')+'</div><div class="nbtns"><div class="lbtn" data-a="ok">GOT IT</div></div>');
+news.querySelector('[data-a=ok]').onclick=()=>news.classList.remove('open');
+themes.querySelector('[data-a=news]').onclick=()=>{themes.classList.remove('open');openSheet(news)};
+let newsShown=false;
+window.nuNewsCheck=()=>{if(S.news&&!newsShown){newsShown=true;post('news:seen');setTimeout(()=>openSheet(news),900)}};
+// switch to the Z build (new themed window); the app restarts itself
+themes.querySelector('[data-a=zbuild]').onclick=e=>{const b=e.target;if(b.dataset.sure){b.textContent='SWITCHING…';post('build:z')}else{b.dataset.sure=1;b.textContent='SWITCH TO Z? TAP AGAIN';setTimeout(()=>{delete b.dataset.sure;b.textContent='Z BUILD'},3000)}};
 // network test: ping, jitter, loss and speed; the app measures, this only draws
 const net=mk('net','<div class="mh"><span>Network</span><i class="mx">✕</i></div>'+
   '<div class="ntabs"><span data-t="test">TEST</span><span data-t="live">LIVE</span><span data-t="regions">REGIONS</span><span data-t="games">GAMES</span></div>'+

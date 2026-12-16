@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>NetUnblock</title>
+<title>Z-NetUnblock</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:#040306;color:#eee;font-family:"Segoe UI",system-ui,sans-serif;padding:32px 24px 48px}
@@ -403,7 +403,7 @@
   .sw2::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#bbb;transition:left .3s cubic-bezier(.5,1.6,.4,1),background .3s}
   .arow.on .sw2{background:color-mix(in srgb,var(--ac,#ffb3c8) 60%,#000)}
   .arow.on .sw2::after{left:23px;background:#fff}
-  .alink{margin-top:auto;display:flex;justify-content:space-between;font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.55)}
+  .alink{margin-top:auto;display:flex;flex-wrap:wrap;row-gap:6px;column-gap:10px;justify-content:space-between;font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.55)}
   .alink span{cursor:pointer;transition:color .2s}
   .alink span:hover{color:#fff}
   #logs .lines{flex:1;overflow-y:auto;font-family:Consolas,monospace;font-size:11px;line-height:1.55;color:rgba(255,255,255,.8);white-space:pre-wrap;padding-right:6px}
@@ -484,10 +484,16 @@
   .tb i.up{color:#8fe3a8}
   #logs .nbtns{display:flex;gap:10px}
   #logs .nbtns .lbtn{flex:1;text-align:center}
+  #news .nlist{display:flex;flex-direction:column;gap:12px;overflow:auto}
+  #news .nrow b{display:block;font-weight:600;font-size:13px;color:#fff;letter-spacing:.5px}
+  #news .nrow small{display:block;margin-top:3px;font-size:11.5px;line-height:1.45;color:rgba(255,255,255,.72)}
+  #news .nbtns{margin-top:auto;display:flex}
+  #news .lbtn{flex:1;text-align:center;padding:10px 0;border-radius:8px;border:1px solid color-mix(in srgb,var(--ac,#ffb3c8) 60%,transparent);cursor:pointer;font-size:12px;letter-spacing:2px;color:#fff}
+  #news .lbtn:hover{background:color-mix(in srgb,var(--ac,#ffb3c8) 20%,transparent)}
 </style>
 </head>
 <body>
-<h1>NetUnblock: round 9</h1>
+<h1>Z-NetUnblock: round 9</h1>
 <p class="sub">Five scenes, five layouts. Ember Dusk: each Ignite ball now burns with its own ring of fire. Red Moon: every leaf on the tree moves on its own with the wind and shakes in the gusts. Every layout has a mode screen (click the mode). Title Screen: the Animations option now works. Click – on any title bar to send that window to the tray: it stops drawing completely and shows the frame count to prove it.</p>
 
 <div class="grid">
@@ -497,7 +503,7 @@
     <div class="win" id="w1">
       <canvas class="bg" data-fx="poster"></canvas>
       <div class="ghost">UNBLOCK</div>
-      <div class="tb"><span>NetUnblock</span><span>–✕</span></div>
+      <div class="tb"><span>Z-NetUnblock</span><span>–✕</span></div>
       <div class="ui">
         <div class="brand">NET<b>/</b>UNBLOCK</div>
         <div class="core" onclick="tog('w1')"><div class="halo2 anim"></div><div class="halo anim"></div><div class="sun anim"></div><div class="lbl" data-on="ON" data-off="OFF">ON</div></div>
@@ -521,9 +527,9 @@
   <div class="card">
     <div class="win" id="w2">
       <canvas class="bg" data-fx="pixelsea"></canvas>
-      <div class="tb"><span>NetUnblock</span><span>–✕</span></div>
+      <div class="tb"><span>Z-NetUnblock</span><span>–✕</span></div>
       <div class="ui">
-        <div class="title">NetUnblock</div>
+        <div class="title">Z-NetUnblock</div>
         <div class="flour"><i></i>✦<i class="r"></i></div>
         <div class="tag">GAMES · APPS · SITES</div>
         <div class="screens">
@@ -556,9 +562,9 @@
   <div class="card">
     <div class="win" id="w4">
       <canvas class="bg" data-fx="pixellake"></canvas>
-      <div class="tb"><span>NetUnblock</span><span>–✕</span></div>
+      <div class="tb"><span>Z-NetUnblock</span><span>–✕</span></div>
       <div class="ui">
-        <h2>NetUnblock</h2>
+        <h2>Z-NetUnblock</h2>
         <div class="hello">GOOD EVENING</div>
         <div class="rope">
           <svg viewBox="0 0 370 40" preserveAspectRatio="none"><path d="M0 6 Q185 40 370 6" fill="none" stroke="rgba(255,220,200,.35)" stroke-width="1.2"/></svg>
@@ -585,7 +591,7 @@
   <div class="card">
     <div class="win" id="w5">
       <canvas class="bg" data-fx="redmoon"></canvas>
-      <div class="tb"><span>NetUnblock</span><span>–✕</span></div>
+      <div class="tb"><span>Z-NetUnblock</span><span>–✕</span></div>
       <div class="vt">NETUNBLOCK<small class="ver"></small></div>
       <div class="moonsw" onclick="tog('w5')"><div class="ring"></div><div class="clip"><div class="ecl"></div></div></div>
       <div class="awake"><b class="sx" data-on="THE MOON IS AWAKE" data-off="ECLIPSE">THE MOON IS AWAKE</b><span class="seal" data-mode-open><i>5</i><span>FIXED TTL</span></span></div>
@@ -603,7 +609,7 @@
   <div class="card">
     <div class="win" id="w6">
       <canvas class="bg" data-fx="peaks"></canvas>
-      <div class="tb"><span>NetUnblock</span><span>–✕</span></div>
+      <div class="tb"><span>Z-NetUnblock</span><span>–✕</span></div>
       <div class="ui">
         <div class="top6"><b>NETUNBLOCK</b><span>WIND 42 KM/H</span></div>
         <div class="flake" onclick="tog('w6')"><svg viewBox="-75 -75 150 150" id="flakeSvg"></svg><div class="lbl6 sx" data-on="ON" data-off="OFF">ON</div></div>
@@ -1147,7 +1153,7 @@ function tick(t){let dt=t-(lastT||t);lastT=t;if(window.NU_FPS){accT+=dt;if(accT<
 window.nuHealth=()=>{const e=LOOPS.find(e=>e.win._vis);if(performance.now()-lastF>2000)return 'loop';return e&&!e.api?'scene':'ok'};
 requestAnimationFrame(frame);
 
-/* ===== app bridge: the window talks to NetUnblock.exe through WebView2 messages ===== */
+/* ===== app bridge: the window talks to Z-NetUnblock.exe through WebView2 messages ===== */
 window.NU_FPS=30;
 (()=>{
 const HOST=window.chrome&&window.chrome.webview;
@@ -1170,7 +1176,7 @@ lan=el=>{if(el.dataset.opt)post('opt:'+el.dataset.opt+':'+(el.classList.contains
 setMode=(win,i)=>post('mode:'+MODES[i][0]);
 animToggle=el=>post('anim:'+(el.classList.contains('on')?1:0));
 
-window.nuState=s=>{S=Object.assign(S,s);if(S.ver)document.querySelectorAll('.ver').forEach(e=>e.textContent='v'+S.ver);
+window.nuState=s=>{S=Object.assign(S,s);if(s.news&&window.nuNewsCheck)nuNewsCheck();if(S.ver)document.querySelectorAll('.ver').forEach(e=>e.textContent='v'+S.ver);
   document.querySelectorAll('.win').forEach(w=>{
     _setMode(w,Math.max(0,MODES.findIndex(m=>+m[0]===S.mode)));
     if(w.classList.contains('off')===S.on)_tog(w.id);
@@ -1209,7 +1215,7 @@ window.nuAutoOpen=()=>document.querySelectorAll('.win').forEach(w=>w.classList.a
 const mk=(id,html)=>{const d=document.createElement('div');d.className='appsheet';d.id=id;d.innerHTML=html;document.body.appendChild(d);d.querySelector('.mx').onclick=()=>d.classList.remove('open');return d};
 const themes=mk('themes','<div class="mh"><span>Theme</span><i class="mx">✕</i></div><div class="tgrid"></div>'+
   '<div class="arow"><div>Animations<small>Turn off to keep the scene still</small></div><div class="sw2"></div></div>'+
-  '<div class="aup"><span></span><b></b></div><div class="alink"><span data-a="log">ACTIVITY</span><span data-a="test">TEST SITES</span><span data-a="net">NETWORK</span><span data-a="guide">GUIDE</span></div>');
+  '<div class="aup"><span></span><b></b></div><div class="alink"><span data-a="log">ACTIVITY</span><span data-a="test">TEST SITES</span><span data-a="net">NETWORK</span><span data-a="guide">GUIDE</span><span data-a="news">UPDATE INFO</span><span data-a="zbuild">Z BUILD</span></div>');
 const logs=mk('logs','<div class="mh"><span>Activity</span><i class="mx">✕</i></div><div class="lines"></div><div class="nbtns"><div class="lbtn" data-a="test">TEST SITES</div><div class="lbtn" data-a="report">COPY REPORT</div></div>');
 const logLines=logs.querySelector('.lines'),arow=themes.querySelector('.arow');
 logs.querySelector('[data-a=test]').onclick=()=>post('test');
@@ -1220,6 +1226,19 @@ themes.querySelector('[data-a=log]').onclick=()=>{themes.classList.remove('open'
 themes.querySelector('[data-a=test]').onclick=()=>{themes.classList.remove('open');openSheet(logs);post('test')};
 themes.querySelector('[data-a=net]').onclick=()=>{themes.classList.remove('open');openNet()};
 themes.querySelector('[data-a=guide]').onclick=()=>post('guide');
+// update info: opens by itself once after an update, then from Theme > UPDATE INFO
+const news=mk('news','<div class="mh"><span>Update info</span><i class="mx">✕</i></div><div class="nlist">'+
+  [['Two builds in one app','G build: this classic engine and window. Z build: the new engine with six animated themes. Switch any time (Theme sheet > Z BUILD).'],
+   ['Debug and Debug+ (Z build)','Checks every part one by one, shows where a problem comes from, and fixes what it can. Logs can be saved to the Desktop.'],
+   ['Smart mode picker (Z build)','Pick a mode in one tap, with power and speed shown for each.'],
+   ['Updating from NetUnblock','Your mode, Discord and Valorant fixes and auto-start carry over.']]
+  .map(([t,d])=>'<div class="nrow"><b>'+t+'</b><small>'+d+'</small></div>').join('')+'</div><div class="nbtns"><div class="lbtn" data-a="ok">GOT IT</div></div>');
+news.querySelector('[data-a=ok]').onclick=()=>news.classList.remove('open');
+themes.querySelector('[data-a=news]').onclick=()=>{themes.classList.remove('open');openSheet(news)};
+let newsShown=false;
+window.nuNewsCheck=()=>{if(S.news&&!newsShown){newsShown=true;post('news:seen');setTimeout(()=>openSheet(news),900)}};
+// switch to the Z build (new themed window); the app restarts itself
+themes.querySelector('[data-a=zbuild]').onclick=e=>{const b=e.target;if(b.dataset.sure){b.textContent='SWITCHING…';post('build:z')}else{b.dataset.sure=1;b.textContent='SWITCH TO Z? TAP AGAIN';setTimeout(()=>{delete b.dataset.sure;b.textContent='Z BUILD'},3000)}};
 // network test: ping, jitter, loss and speed; the app measures, this only draws
 const net=mk('net','<div class="mh"><span>Network</span><i class="mx">✕</i></div>'+
   '<div class="ntabs"><span data-t="test">TEST</span><span data-t="live">LIVE</span><span data-t="regions">REGIONS</span><span data-t="games">GAMES</span></div>'+
@@ -1270,7 +1289,7 @@ window.nuGames=names=>{glist.innerHTML=names.map((n,i)=>`<div class="grow" data-
 window.nuGame=r=>{const g=glist.querySelector(`[data-i="${r.i}"]`);if(!g)return;
   const T={'':['wait','checking…'],ok:['good','works'],blocked:['bad','blocked'],noanswer:['mid','no answer']};
   const bad=r.rows.filter(x=>x.r==='blocked').length,no=r.rows.filter(x=>x.r==='noanswer').length;
-  let tip='';if(r.done)tip=bad?(r.on?'Something is still blocked. Choose "Find the best mode" on the mode screen.':'NetUnblock is off. Switch it on and check again.'):no?'A server did not answer. It may be down, or blocked by address.':'Logins, stores and servers get through.';
+  let tip='';if(r.done)tip=bad?(r.on?'Something is still blocked. Choose "Find the best mode" on the mode screen.':'Z-NetUnblock is off. Switch it on and check again.'):no?'A server did not answer. It may be down, or blocked by address.':'Logins, stores and servers get through.';
   const em=g.querySelector('em');em.textContent=r.done?(bad?'blocked':no?'partly':'works'):'';em.className=bad?'bad':no?'mid':'good';
   g.querySelector('.gres').innerHTML=r.rows.map(x=>`<div class="${T[x.r][0]}"><span>${esc(x.name)}</span><b>${T[x.r][1]}</b></div>`).join('')+(tip?`<p>${tip}</p>`:'');
   if(g.classList.contains('open'))g.scrollIntoView({block:'nearest',behavior:'smooth'})};

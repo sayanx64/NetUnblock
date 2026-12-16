@@ -6,3 +6,6 @@ settings.txt
 engine-out/
 signed/
 out/
+!engine/z/bin/*.exe
+!engine/z/bin/*.dll
+!engine/z/bin/*.sys

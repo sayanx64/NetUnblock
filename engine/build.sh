@@ -57,6 +57,8 @@ gcc -std=c99 -O2 -D_FORTIFY_SOURCE=2 -fstack-protector-strong -DWINDIVERTEXPORT=
     -o "$OUT/nu-engine.exe"
 
 cp "$WORK/rel/goodbyedpi-0.2.3rc3-2/x86_64/WinDivert64.sys" "$OUT/"
+# The app itself also talks to the driver (connection rescue), through the official WinDivert.dll.
+cp "$WORK/rel/goodbyedpi-0.2.3rc3-2/x86_64/WinDivert.dll" "$OUT/"
 # Licenses of everything inside nu-engine.exe and the driver
 mkdir -p "$OUT/../licenses"
 cp "$WORK/GoodbyeDPI-0.2.3rc3/LICENSE" "$OUT/../licenses/LICENSE-goodbyedpi.txt"
