@@ -15,7 +15,6 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.request
 
 import gi
 
@@ -35,7 +34,7 @@ try:
 except (ValueError, ImportError):
     Notify = None
 
-from . import UPSTREAM_REPO, UPSTREAM_VERSION, VERSION, modes, netcheck  # noqa: E402
+from . import VERSION, modes, netcheck, updates  # noqa: E402
 from .ipc import Client  # noqa: E402
 
 APP_ID = "io.netunblock.Linux"
@@ -638,24 +637,11 @@ class NetUnblockApp(Gtk.Application):
     def push_update(self, text):
         self.page("nuUpdate(%s)" % json.dumps({"ver": self.newest or "", "busy": self.updating, "text": text}))
 
-    @staticmethod
-    def latest_upstream():
-        """The newest upstream release, from the releases/latest redirect (no API key, no rate limit)."""
-        req = urllib.request.Request("https://github.com/%s/releases/latest" % UPSTREAM_REPO, method="HEAD",
-                                     headers={"User-Agent": "NetUnblock-Linux"})
-        with urllib.request.urlopen(req, timeout=15) as r:
-            m = re.search(r"/tag/v?(\d+(?:\.\d+)*)", r.geturl())
-        return m.group(1) if m else None
-
-    @staticmethod
-    def newer(a, b):
-        return tuple(int(x) for x in a.split(".")) > tuple(int(x) for x in b.split("."))
-
     def watch_updates(self):
         """Asks GitHub for the newest version number shortly after the start, then once a day (as upstream)."""
         def work():
             try:
-                v = self.latest_upstream()
+                v = updates.latest()
                 GLib.idle_add(self.found_version, v)
                 delay = 24 * 3600
             except Exception:
@@ -665,17 +651,17 @@ class NetUnblockApp(Gtk.Application):
         return False
 
     def found_version(self, v):
-        if v and self.newer(v, UPSTREAM_VERSION) and v != self.newest:
+        if v and updates.newer(v, VERSION) and v != self.newest:
             self.newest = v
-            self.log("NetUnblock %s is out (this Linux port follows %s)." % (v, UPSTREAM_VERSION))
+            self.log("NetUnblock for Linux %s is out." % v)
             self.push_update("")
         return False
 
     def run_update(self):
-        """Upstream downloads and installs the new Windows build; a Linux port can only point to it."""
+        """The Windows app installs its update itself; here it opens the Linux release's page."""
         if self.newest:
-            self.open_url("https://github.com/%s/releases/tag/v%s" % (UPSTREAM_REPO, self.newest))
-            self.push_update("Release notes opened. Update this port with git pull, then sudo ./install.sh")
+            self.open_url(updates.release_url(self.newest))
+            self.push_update("Release notes opened. Update with git pull, then sudo ./install.sh")
             return
         if self.updating:
             return
@@ -684,9 +670,9 @@ class NetUnblockApp(Gtk.Application):
 
         def work():
             try:
-                v = self.latest_upstream()
+                v = updates.latest()
                 GLib.idle_add(self.found_version, v)
-                text = "" if v and self.newer(v, UPSTREAM_VERSION) else "You have the newest version"
+                text = "" if v and updates.newer(v, VERSION) else "You have the newest version"
             except Exception as e:
                 text = "Could not check: %s" % e
             def fin():
@@ -713,7 +699,7 @@ class NetUnblockApp(Gtk.Application):
         except (OSError, subprocess.TimeoutExpired):
             pass
         s = self.svc
-        lines = ["NetUnblock for Linux %s report (upstream %s)" % (VERSION, UPSTREAM_VERSION),
+        lines = ["NetUnblock for Linux %s report" % VERSION,
                  "System: %s, kernel %s" % (osname, platform.release()),
                  "On: %s%s" % ("yes" if s.get("on") else "no", " (starts with the system)" if s.get("autostart") else ""),
                  "Mode: %s, decoy distance %s" % (modes.NAMES.get(s.get("mode"), "?"), s.get("hops")),

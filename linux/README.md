@@ -75,6 +75,10 @@ engine/build.sh                   # rebuild nfqws
 python3 ui/build_ui.py            # rebuild ui/index.html from ../src/ui/index.html (install.sh does this)
 ```
 
+Releases are tagged `linux-vX.Y.Z` (bump `VERSION` in `netunblock/__init__.py`); the app's update check only
+looks at those tags. Publish them without *Set as the latest release*, since the Windows app's update check
+reads that one.
+
 ## Credits and licenses
 
 - NetUnblock, MIT (`../LICENSE`): the window page, themes, icon, mode set, site/game lists and the logic this
