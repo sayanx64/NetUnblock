@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Z-NetUnblock · Open what your network blocks</title>
+<meta name="description" content="One-click Windows app that opens games, apps and sites your network blocks. Not a VPN: full speed, normal ping.">
+<meta name="theme-color" content="#0b1030">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231E1B4B'/%3E%3Cpath d='M20 30V22a12 12 0 0 1 23-4' fill='none' stroke='%23A78BFA' stroke-width='6' stroke-linecap='round'/%3E%3Crect x='14' y='29' width='36' height='26' rx='6' fill='%23E0E7FF'/%3E%3Cpath d='M24 35h16L24 49h16' fill='none' stroke='%231E1B4B' stroke-width='4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1E1B4B"/><path d="M20 30V22a12 12 0 0 1 23-4" fill="none" stroke="#A78BFA" stroke-width="6" stroke-linecap="round"/><rect x="14" y="29" width="36" height="26" rx="6" fill="#E0E7FF"/><path d="M24 35h16L24 49h16" fill="none" stroke="#1E1B4B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      Z-NetUnblock <small>2.0</small>
+    </a>
+    <div class="links">
+      <a href="#features">Features</a><a href="#builds">Builds</a><a href="#debug">Debug</a><a href="#how">How to use</a><a href="#faq">FAQ</a>
+      <a href="https://github.com/violet-non-rendered-object/NetUnblock" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <div class="navbtns">
+      <a class="btn coffee" href="#coffee" data-magnet aria-label="Buy me a coffee">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 2.5c-.8 1 .8 2 0 3M12 2.5c-.8 1 .8 2 0 3"/></svg>
+        <span class="lg">Buy me a coffee</span>
+      </a>
+      <a class="btn pri" href="https://github.com/violet-non-rendered-object/NetUnblock/releases/latest/download/NetUnblock-Setup.exe" data-magnet>Download</a>
+    </div>
+    <i class="prog" id="prog" aria-hidden="true"></i>
+  </div>
+</nav>
+
+<main id="top">
+  <header class="hero">
+    <div class="wrap">
+      <div class="copy">
+        <span class="eyebrow"><i></i><b>FIELD/00</b> Version 2.0 · two builds in one app</span>
+        <h1>Open what your<br>network <span class="tiles" data-flap>blocks.</span></h1>
+        <p class="lead">One click opens the games, apps and sites your college, office or Wi-Fi blocks. It is not a VPN: nothing goes through an outside server, so you keep full speed and normal ping.</p>
+        <div class="cta">
+          <a class="btn pri" href="https://github.com/violet-non-rendered-object/NetUnblock/releases/latest/download/NetUnblock-Setup.exe" data-magnet>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.2H3zm0 13L10.5 19.6v-7.1H3zM11.4 4.3 21 3v8.6h-9.6zm0 15.4L21 21v-8.5h-9.6z"/></svg>
+            Download for Windows
+          </a>
+          <a class="btn sec" href="#live" data-magnet>Try the window</a>
+        </div>
+        <div class="fine">NetUnblock-Setup.exe · Windows 10 / 11, 64-bit · free and open source (MIT)</div>
+        <div class="stats">
+          <div class="stat"><div class="lb">SITES</div><div class="v"><b class="odo" data-odo="102"></b></div><span>of 102 blocked sites open</span><i class="bar" data-bar="100"></i></div>
+          <div class="stat"><div class="lb">GAMES</div><div class="v"><b class="odo" data-odo="120"></b></div><span>game services tested</span><i class="bar" data-bar="100"></i></div>
+          <div class="stat"><div class="lb">PING</div><div class="v"><b class="odo" data-odo="0" data-pre="+" data-suf="ms"></b></div><span>extra ping</span><i class="bar b" data-bar="4"></i></div>
+          <div class="stat"><div class="lb">RAM</div><div class="v"><b class="odo" data-odo="110" data-pre="~" data-suf="MB"></b></div><span>in the tray</span><i class="bar b" data-bar="18"></i></div>
+        </div>
+      </div>
+      <div id="live">
+        <div class="devbar"><span><b>LIVE</b> · DEMO WINDOW</span><span id="ro">x0000 y0000 · 0.00T</span></div>
+        <div class="device"><iframe id="app" title="Z-NetUnblock window (demo)" src="app/zt-5-magnet-type.html?embed" loading="lazy"></iframe></div>
+        <div class="chips" id="chips"></div>
+        <div class="devnote">The real app window, running here in demo mode. Click around.</div>
+      </div>
+    </div>
+  </header>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="kicker reveal"><span class="fid">FIELD/01</span>What it does</div>
+      <h2 class="reveal" data-flap>Everything in one switch.</h2>
+      <p class="sub reveal">Networks block sites by reading the name inside your connection. Z-NetUnblock hides that name among decoys, right on your PC, so the filter lets it through.</p>
+      <div class="grid">
+        <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></div><h3>One click, full speed</h3><p>No servers, no accounts, no slowdown. Your traffic goes straight to the site, the way it normally would.</p></div>
+        <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg></div><h3>Made for games</h3><p>Launchers, logins, updates, stores, anti-cheat and voice chat. Valorant, Genshin, Steam, EA, Roblox and more.</p></div>
+        <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div><h3>Finds the best mode</h3><p>Not sure which mode fits your network? It tests them all and picks the one that works, by itself.</p></div>
+        <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div><h3>Rescues dropped connections</h3><p>Some networks silently drop new connections. Z-NetUnblock retries them for you, so pages stop hanging.</p></div>
+        <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></div><h3>Network tools built in</h3><p>Ping, jitter, loss and speed tests, ping to 14 regions, a live lag graph over your game, and a game checker.</p></div>
+        <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>Fixes DNS too</h3><p>Discord voice, Riot patching and sites blocked by address work through a small DNS helper inside the app.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="builds">
+    <div class="wrap">
+      <div class="kicker reveal"><span class="fid">FIELD/02</span>Two builds</div>
+      <h2 class="reveal" data-flap>Pick your engine.</h2>
+      <p class="sub reveal">Version 2.0 carries two bypass engines in one installer. Choose one in Setup and switch any time from the menu; each remembers its own settings.</p>
+      <div class="builds">
+        <div class="card build z reveal"><div class="puck"><i>N</i><b>Z BUILD · DEFAULT</b><i>S</i></div><h3>The new engine</h3><p class="lede">Stronger disguise and six animated themes, each with its own mouse cursor.</p>
+          <ul><li>Six themes: Magnet Type, Neon Rain, Packet Run, Circuit Bloom, Orbit Relay, Abyss Cable</li><li>Smart mode picker with power and speed for each mode</li><li>Debug, Debug+ and saved logs</li><li>Custom mode for your own options</li></ul></div>
+        <div class="card build g reveal"><div class="puck"><i>N</i><b>G BUILD · CLASSIC</b><i>S</i></div><h3>The original NetUnblock</h3><p class="lede">The engine and painted-scene window from NetUnblock 1.x, for people who like it as it was.</p>
+          <ul><li>Five classic themes: Ember Dusk, Title Screen, Lantern Night, Red Moon, Violet Peaks</li><li>The familiar five modes, Mode 5 by default</li><li>Same network tools and game checker</li><li>Lightest on older PCs</li></ul></div>
+      </div>
+      <p class="switch reveal">Already on NetUnblock 1.x? Click <b>Update</b> in the app: it moves to 2.0 and keeps your settings.</p>
+    </div>
+  </section>
+
+  <section id="debug">
+    <div class="wrap debug">
+      <div class="term reveal">
+        <div class="bar"><div class="puck ac"><i>N</i><b>DEBUG+</b><i>S</i></div><em>FIELD SCAN · 11 CHECKS</em></div>
+        <div class="steps" id="steps"></div>
+        <div class="sum" id="sum">&nbsp;</div>
+      </div>
+      <div>
+        <div class="kicker reveal"><span class="fid">FIELD/03</span>Debug &amp; Debug+</div>
+        <h2 class="reveal" data-flap>When something breaks, it tells you where.</h2>
+        <ul class="tick reveal">
+          <li><span class="flapn" aria-hidden="true"><i>0</i><i>1</i></span><div><b>Debug finds the cause</b>Checks every part one by one: rights, engine files, other bypass apps, the driver, DNS, the internet and the blocked sites themselves.</div></li>
+          <li><span class="flapn" aria-hidden="true"><i>0</i><i>2</i></span><div><b>Debug+ fixes it</b>Stops apps that fight over your traffic, restarts what stopped, retunes the decoys and tries every mode until sites open.</div></li>
+          <li><span class="flapn" aria-hidden="true"><i>0</i><i>3</i></span><div><b>Logs in one tap</b>Everything needed to get help, saved to your Desktop or copied, without your name or IP addresses.</div></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="kicker reveal"><span class="fid">FIELD/04</span>How to use</div>
+      <h2 class="reveal" data-flap>Ready in a minute.</h2>
+      <p class="sub reveal">Four steps, about a minute, no account.</p>
+      <div class="how">
+        <div class="card reveal"><span class="flapn" aria-hidden="true"><i>0</i><i>1</i></span><h3>Download</h3><p>Get <b>NetUnblock-Setup.exe</b> and run it. Click <b>Yes</b> on the admin prompt.</p></div>
+        <div class="card reveal"><span class="flapn" aria-hidden="true"><i>0</i><i>2</i></span><h3>Choose a build</h3><p>Z for the new engine and themes, G for the classic. You can switch later.</p></div>
+        <div class="card reveal"><span class="flapn" aria-hidden="true"><i>0</i><i>3</i></span><h3>Switch it on</h3><p>Hit the big switch. First time, it finds the best mode for your network by itself.</p></div>
+        <div class="card reveal"><span class="flapn" aria-hidden="true"><i>0</i><i>4</i></span><h3>Play</h3><p>Close the window: it waits in the tray, uses no CPU, and keeps working.</p></div>
+      </div>
+      <p class="fine reveal" style="margin-top:18px">If Windows shows "Windows protected your PC", click <b>More info</b> &rarr; <b>Run anyway</b>. The app is open source but not code-signed.</p>
+    </div>
+  </section>
+
+  <section id="games">
+    <div class="wrap">
+      <div class="kicker reveal"><span class="fid">FIELD/05</span>Tested</div>
+      <h2 class="reveal" data-flap>Works with what you play.</h2>
+      <p class="sub reveal">Logins, stores, downloads and game servers, checked on a network that blocks them.</p>
+      <div class="board reveal">
+        <div class="hd"><span>SERVICE</span><span><b>&#9679;</b> STATUS</span></div>
+        <div class="games">
+          <span data-flap="hover">Valorant</span><span data-flap="hover">Genshin Impact</span><span data-flap="hover">Honkai: Star Rail</span><span data-flap="hover">Zenless Zone Zero</span><span data-flap="hover">Steam</span><span data-flap="hover">Counter-Strike 2</span><span data-flap="hover">EA app</span><span data-flap="hover">Epic Games</span><span data-flap="hover">Battle.net</span><span data-flap="hover">Roblox</span><span data-flap="hover">Minecraft</span><span data-flap="hover">Xbox sign-in</span><span data-flap="hover">Rockstar</span><span data-flap="hover">Ubisoft Connect</span><span data-flap="hover">Discord + voice</span><span data-flap="hover">Twitch</span><span data-flap="hover">Elden Ring Nightreign</span><span data-flap="hover">Riot Client</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap faq">
+      <div class="kicker reveal"><span class="fid">FIELD/06</span>FAQ</div>
+      <h2 class="reveal" data-flap>Questions</h2>
+      <details class="reveal"><summary>Is it a VPN?</summary><p>No. A VPN sends your traffic through someone else's server. Z-NetUnblock only reshapes the first packets of each connection on your own PC, so the filter can't read the site name. Everything else is untouched.</p></details>
+      <details class="reveal"><summary>Will it make my games lag?</summary><p>No. In-match game traffic doesn't pass through it at all, and the rest takes the same route as before, so ping stays the same. If you have lag, the built-in network test shows whether it's your Wi-Fi.</p></details>
+      <details class="reveal"><summary>Does it eat RAM like a live wallpaper?</summary><p>No. When the window is closed or minimized the animated scene is paused completely: about 110 MB in total and no CPU. The animation only runs while you look at it.</p></details>
+      <details class="reveal"><summary>Windows says "Windows protected your PC". Is it safe?</summary><p>The app isn't code-signed yet, so Windows doesn't know it. The full source is on GitHub and every release is built there from that source. Click More info &rarr; Run anyway.</p></details>
+      <details class="reveal"><summary>Something still doesn't open.</summary><p>Open Debug (the gear icon) and press <b>Debug+</b>. It finds what's wrong and fixes what it can. If it can't, press Logs &rarr; Copy and open an issue on GitHub.</p></details>
+      <details class="reveal"><summary>How do I remove it?</summary><p>Settings &rarr; Apps &rarr; Z-NetUnblock &rarr; Uninstall. It turns everything off and puts your network settings back exactly as they were.</p></details>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap">
+      <div class="kicker reveal"><span class="fid">FIELD/07</span>Lock the field</div>
+      <h2 class="reveal" data-flap>Take your network back.</h2>
+      <p class="sub reveal" style="margin:0 auto 10px">Free, open source, no account, no tracking.</p>
+      <div class="cta reveal">
+        <a class="btn pri" href="https://github.com/violet-non-rendered-object/NetUnblock/releases/latest/download/NetUnblock-Setup.exe" data-magnet>Download for Windows</a>
+        <a class="btn sec" href="https://github.com/violet-non-rendered-object/NetUnblock" target="_blank" rel="noopener" data-magnet>View on GitHub</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="coffee" class="coffee">
+    <div class="wrap">
+      <div class="kicker reveal"><span class="fid">FIELD/08</span>Support</div>
+      <div class="cof">
+        <div class="reveal">
+          <div class="cupwrap">
+            <svg class="cup" viewBox="0 0 200 200" aria-hidden="true">
+              <defs>
+                <clipPath id="cupClip"><path d="M46 96h108l-11 58a16 16 0 0 1-16 13H73a16 16 0 0 1-16-13z"/></clipPath>
+                <linearGradient id="cupG" x1="0" x2="1"><stop offset="0" stop-color="#f3f5f7"/><stop offset=".55" stop-color="#c6cad0"/><stop offset="1" stop-color="#e2e5e9"/></linearGradient>
+              </defs>
+              <g class="steam"><path d="M80 78c-7-9 7-15 0-25s7-15 0-24"/><path d="M100 74c-7-9 7-15 0-25s7-15 0-24"/><path d="M120 78c-7-9 7-15 0-25s7-15 0-24"/></g>
+              <ellipse cx="100" cy="176" rx="74" ry="11" fill="#1a1c20" stroke="#2e3238" stroke-width="2"/>
+              <ellipse cx="100" cy="173" rx="50" ry="6" fill="#0d0e11"/>
+              <g class="bob">
+                <path d="M152 106h10a18 18 0 0 1 0 36h-14" fill="none" stroke="#c6cad0" stroke-width="9" stroke-linecap="round"/>
+                <path d="M46 96h108l-11 58a16 16 0 0 1-16 13H73a16 16 0 0 1-16-13z" fill="url(#cupG)"/>
+                <g clip-path="url(#cupClip)">
+                  <rect x="40" y="118" width="60" height="22" style="fill:var(--ac)"/>
+                  <rect x="100" y="118" width="60" height="22" fill="#2c3037"/>
+                  <text x="70" y="134" text-anchor="middle" font-family="Bahnschrift,Segoe UI,sans-serif" font-weight="700" font-size="13" fill="#10140a">N</text>
+                  <text x="130" y="134" text-anchor="middle" font-family="Bahnschrift,Segoe UI,sans-serif" font-weight="700" font-size="13" fill="#c9ced6">S</text>
+                </g>
+                <ellipse class="brew" cx="100" cy="96" rx="54" ry="9"/>
+                <ellipse class="crema" cx="100" cy="97" rx="30" ry="4.5"/>
+              </g>
+            </svg>
+          </div>
+          <h2 data-flap>Like it? Buy me a coffee.</h2>
+          <p class="sub">Z-NetUnblock is free and stays free. If it opened something you needed, a coffee keeps the updates coming.</p>
+        </div>
+        <div class="pay">
+          <div class="card payc reveal">
+            <div class="puck g"><i>N</i><b>KO-FI</b><i>S</i></div>
+            <div class="kofi-art" aria-hidden="true">
+              <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#111215" stroke="#2e3238" stroke-width="2"/><path d="M30 44h50v22a18 18 0 0 1-18 18H48a18 18 0 0 1-18-18z" fill="#f3f5f7"/><path d="M80 50h6a10 10 0 0 1 0 20h-6" fill="none" stroke="#f3f5f7" stroke-width="7"/><path class="k1" d="M55 56c-3-5-11-4-11 2 0 5 7 9 11 12 4-3 11-7 11-12 0-6-8-7-11-2z" fill="#ff5e7a"/></svg>
+            </div>
+            <p>Card or PayPal through Ko-fi, from anywhere in the world.</p>
+            <a class="btn pri" href="https://ko-fi.com/nonrender77" target="_blank" rel="noopener" data-magnet>Support on Ko-fi</a>
+            <small>Opens ko-fi.com in a new tab.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <b>Z-NetUnblock</b>
+      <p>MIT licensed. It contacts nothing on its own except GitHub, once a day, to see if a new version is out. Updates download only when you click.</p>
+    </div>
+    <div>
+      <b>Support the project</b>
+      <p>Buy me a coffee on <a href="https://ko-fi.com/nonrender77" target="_blank" rel="noopener">Ko-fi</a><br><a href="#coffee">Buy me a coffee</a></p>
+    </div>
+    <div>
+      <b>Links</b>
+      <p><a href="https://github.com/violet-non-rendered-object/NetUnblock/releases" target="_blank" rel="noopener">All releases</a><br><a href="https://github.com/violet-non-rendered-object/NetUnblock/issues" target="_blank" rel="noopener">Report a problem</a></p>
+    </div>
+  </div>
+</footer>
+
+
+<script src="sky.js"></script>
+<script src="page.js"></script>
+<script src="cursor.js"></script>
+</body>
+</html>

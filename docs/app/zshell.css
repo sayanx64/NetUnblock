@@ -1,0 +1,81 @@
+/* Z shell: panels shared by every Z theme. A theme sets the --z-* colours and may restyle
+   .zsheet, .zh, .zrow, .zmode, .zbtn etc. under .zskin (its own frame, ornaments, opening animation). */
+[data-z-win]{--z-bg:rgba(8,10,18,.94);--z-fg:#e8ecf4;--z-dim:#8a93a8;--z-ac:#4de3ff;--z-ac2:#ff4fd8;--z-line:rgba(255,255,255,.12);
+  --z-good:#5ef0a0;--z-mid:#ffc84a;--z-bad:#ff5a6a;--z-font:"Segoe UI",system-ui,sans-serif;--z-mono:Consolas,monospace;--z-radius:12px}
+.ztb{display:inline-flex;gap:2px;align-items:center}
+.ztb i{font-style:normal;width:22px;height:20px;display:grid;place-items:center;border-radius:5px;color:inherit;opacity:.8;font-size:12px}
+.ztb i:hover{opacity:1;background:rgba(255,255,255,.12)}
+.ztb i.zup{color:var(--z-good);display:none}.ztb i.zup.on{display:grid}
+.zsheet{position:absolute;left:10px;right:10px;bottom:10px;top:38px;z-index:60;display:flex;flex-direction:column;
+  background:var(--z-bg);color:var(--z-fg);font:13px/1.45 var(--z-font);border:1px solid var(--z-line);border-radius:var(--z-radius);
+  transform:translateY(16px) scale(.98);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.2,.9,.3,1.2),opacity .2s;overflow:hidden;
+  backdrop-filter:blur(10px)}
+.zsheet.open{transform:none;opacity:1;pointer-events:auto}
+.zh{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 8px;border-bottom:1px solid var(--z-line);flex:none}
+.zh b{font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px;color:var(--z-ac)}
+.zh i{font-style:normal;cursor:inherit;opacity:.7;padding:2px 6px}.zh i:hover{opacity:1}
+.zbody{flex:1;overflow:auto;padding:8px 10px 10px;scrollbar-width:thin}
+.zsub{color:var(--z-dim);font-size:11px}
+/* rows, switches, buttons */
+.zrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 6px;border-radius:8px}
+.zrow:hover{background:rgba(255,255,255,.05)}
+.zrow small{display:block;color:var(--z-dim);font-size:11px}
+.zsw{flex:none;width:34px;height:18px;border-radius:9px;background:rgba(255,255,255,.15);position:relative;transition:.25s}
+.zsw::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.25s}
+.on>.zsw{background:var(--z-ac)}.on>.zsw::after{left:18px}
+.zbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.zbtn{flex:1;text-align:center;padding:7px 8px;border:1px solid var(--z-ac);color:var(--z-ac);border-radius:8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.zbtn:hover{background:color-mix(in srgb,var(--z-ac) 18%,transparent)}
+.zbtn.alt{border-color:var(--z-ac2);color:var(--z-ac2)}
+.zbtn.busy{opacity:.55;pointer-events:none}
+.zgroup{margin:10px 0 4px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--z-dim)}
+/* mode selector */
+.zmode{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:9px 8px;border-radius:10px;border:1px solid transparent;margin-bottom:4px;transition:.2s}
+.zmode:hover{border-color:var(--z-line);background:rgba(255,255,255,.04)}
+.zmode.cur{border-color:var(--z-ac);background:color-mix(in srgb,var(--z-ac) 12%,transparent)}
+.zmode .zn{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:600 14px var(--z-mono);border:1px solid var(--z-line);color:var(--z-ac)}
+.zmode.cur .zn{background:var(--z-ac);color:#000}
+.zmode .zt{font-weight:600}.zmode .zd{color:var(--z-dim);font-size:11px}
+.zmeter{display:grid;gap:3px;font-size:9px;color:var(--z-dim);text-align:right}
+.zmeter u{display:inline-block;width:5px;height:6px;margin-left:2px;background:rgba(255,255,255,.15);text-decoration:none}
+.zmeter u.f{background:var(--z-ac)}
+.zmode.zauto .zn{color:var(--z-ac2)}.zmode.zauto.run .zn{animation:zspin 1s linear infinite}
+@keyframes zspin{to{transform:rotate(360deg)}}
+/* tabs, network */
+.ztabs{display:flex;gap:4px;padding:8px 10px 0;flex:none}
+.ztabs span{flex:1;text-align:center;padding:5px 0;font-size:10px;letter-spacing:.1em;border-radius:6px;color:var(--z-dim)}
+.ztabs span.cur{color:var(--z-fg);background:rgba(255,255,255,.1)}
+.zpane{display:none}.zpane.cur{display:block}
+.zbig{text-align:center;margin:6px 0}.zbig b{font:600 34px var(--z-mono)}.zbig small{display:block;color:var(--z-dim)}
+.zbars{display:flex;align-items:flex-end;gap:2px;height:34px;margin:6px 0}
+.zbars i{flex:1;background:var(--z-ac);border-radius:2px 2px 0 0;min-height:2px}.zbars i.lost{background:var(--z-bad);height:100%}
+.zgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.zgrid>div{padding:6px;border:1px solid var(--z-line);border-radius:8px;text-align:center}
+.zgrid b{display:block;font:600 15px var(--z-mono)}.zgrid small{color:var(--z-dim);font-size:10px}
+.zverdict{margin:8px 0;padding:7px 9px;border-radius:8px;background:rgba(255,255,255,.06);font-size:12px}
+.zverdict.l0{border-left:3px solid var(--z-good)}.zverdict.l1{border-left:3px solid var(--z-mid)}.zverdict.l2{border-left:3px solid var(--z-bad)}
+.zgraph{width:100%;height:70px;display:block}.zgraph rect{fill:var(--z-ac)}.zgraph rect.s{fill:var(--z-bad)}
+.good{color:var(--z-good)}.mid{color:var(--z-mid)}.bad{color:var(--z-bad)}.wait{color:var(--z-dim)}
+.zrr{display:grid;grid-template-columns:1fr 90px 52px;gap:8px;align-items:center;padding:3px 2px;font-size:12px}
+.zrr i{height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden}.zrr u{display:block;height:100%;background:currentColor}
+.zrr.best span{font-weight:700}
+.zg{border-bottom:1px solid var(--z-line)}.zg .zgn{display:flex;justify-content:space-between;padding:8px 4px}
+.zg .zgr{display:none;padding:0 4px 8px;font-size:12px}.zg.open .zgr{display:block}
+.zg .zgr div{display:flex;justify-content:space-between}.zg .zgr p{color:var(--z-dim);margin-top:4px}
+/* log + debug */
+.zlog{font:11px/1.5 var(--z-mono);white-space:pre-wrap;word-break:break-word;color:var(--z-fg);opacity:.9}
+.zstep{display:grid;grid-template-columns:18px 1fr;gap:8px;padding:6px 4px;border-bottom:1px solid var(--z-line);font-size:12px}
+.zstep .zi{width:14px;height:14px;border-radius:50%;margin-top:2px;background:var(--z-dim)}
+.zstep.ok .zi{background:var(--z-good)}.zstep.warn .zi{background:var(--z-mid)}.zstep.fail .zi{background:var(--z-bad)}
+.zstep.run .zi{background:transparent;border:2px solid var(--z-ac);border-top-color:transparent;animation:zspin .8s linear infinite}
+.zstep.fixed .zi{background:var(--z-ac)}
+.zstep small{display:block;color:var(--z-dim);font-size:11px}.zstep em{display:block;font-style:normal;color:var(--z-ac);font-size:11px}
+.zsum{padding:8px;border-radius:8px;background:rgba(255,255,255,.06);margin-bottom:6px;font-size:12px}
+.zthemes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.zthemes div{padding:8px;border:1px solid var(--z-line);border-radius:8px;font-size:12px;display:flex;gap:7px;align-items:center}
+.zthemes div.cur{border-color:var(--z-ac)}
+.zthemes u{width:12px;height:12px;border-radius:50%;flex:none}
+
+/* inside the app the page is exactly the window */
+html.zapp,html.zapp body{margin:0!important;padding:0!important;overflow:hidden!important;background:#000!important;display:block!important;min-height:0!important}
+html.zapp [data-z-win]{margin:0!important;border-radius:0!important;position:relative;left:0;top:0;transform:none!important}

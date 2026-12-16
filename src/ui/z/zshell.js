@@ -6,7 +6,7 @@
 (() => {
 const HOST = window.chrome && window.chrome.webview;
 const T = window.ZTHEME || {};
-if (HOST) document.documentElement.classList.add('zapp');
+if (HOST || /[?&]embed\b/.test(location.search)) document.documentElement.classList.add('zapp');
 const W = document.querySelector('[data-z-win]') || document.body;
 const MODES = [
   [1, 'Max', 'Strongest all-round. Start here.', 5, 4],
@@ -29,7 +29,7 @@ function mock(m) {
   else if (a[0] === 'mode') later(() => window.nuState({ mode: +a[1] }));
   else if (a[0] === 'opt') later(() => window.nuState({ [a[1]]: a[2] === '1' }));
   else if (a[0] === 'anim') later(() => window.nuState({ anim: a[1] === '1' }));
-  else if (a[0] === 'theme') { const t = THEMES.find(x => x[0] === a[1]); if (t && t[0] !== S.theme) location.href = t[1]; }
+  else if (a[0] === 'theme') { const t = THEMES.find(x => x[0] === a[1]); if (t && t[0] !== S.theme) location.href = t[1] + location.search; }
   else if (a[0] === 'test') { window.nuLog('Testing sites...'); later(() => { window.nuLog('Opened 102 of 102 test sites.'); window.nuStats({ sites: [102, 102], games: [117, 120], ping: 38 }); }, 1500); }
   else if (a[0] === 'auto') { window.nuAuto({ running: true, text: 'Testing Mode 1 · Max...' }); later(() => { window.nuState({ mode: 1 }); window.nuAuto({ running: false, text: 'Picked Mode 1 · Max · opened 12 of 12 test sites' }); }, 2200); }
   else if (a[0] === 'net' && a[1] !== 'stop') later(() => window.nuNet({ phase: 'done', full: a[1] === 'full', ping: 38, jitter: 3, loss: 0, loaded: 52, down: a[1] === 'full' ? 41.2 : -1, up: a[1] === 'full' ? 18.7 : -1, bars: [36, 38, 41, 37, 39, 38, 44, 37], level: 0, verdict: 'Good for games and calls.' }), 900);
