@@ -6,7 +6,8 @@ The page itself is upstream's, unchanged in behaviour; this only
   - adds a tiny bridge so `window.chrome.webview.postMessage` (WebView2) goes to WebKitGTK's message handler,
   - says Ubuntu instead of Windows,
   - hides the Valorant switch (Riot's Vanguard anti-cheat does not run on Linux) and re-centres the
-    two remaining lanterns of the Lantern Night layout.
+    two remaining lanterns of the Lantern Night layout,
+  - hides Z BUILD (there is no build switching on Linux) and UPDATE INFO (notes about the Windows builds).
 Usage: ui/build_ui.py [path/to/src/ui/index.html]
 """
 import os
@@ -27,6 +28,8 @@ CSS = """
   [data-opt=riot]{display:none!important}
   #w4 .hang[data-opt=auto]{left:33%!important}
   #w4 .hang[data-opt=discord]{left:67%!important}
+  [data-a=zbuild]{display:none!important}
+  [data-a=news]{display:none!important}
 """
 
 REPLACE = [
@@ -34,7 +37,7 @@ REPLACE = [
 ]
 
 
-def build(src, out):
+def build(src, out, data_dir):
     with open(src, encoding="utf-8") as f:
         html = f.read()
     for a, b in REPLACE:
@@ -50,8 +53,9 @@ def build(src, out):
     print("%s (%d bytes)" % (out, len(html)))
     src_dir = os.path.dirname(os.path.dirname(os.path.abspath(src)))
     for name in ASSETS:
-        shutil.copyfile(os.path.join(src_dir, name), os.path.join(HERE, "..", "data", name))
+        shutil.copyfile(os.path.join(src_dir, name), os.path.join(data_dir, name))
 
 
 if __name__ == "__main__":
-    build(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_SRC, os.path.join(HERE, "index.html"))
+    build(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_SRC, os.path.join(HERE, "index.html"),
+          os.path.join(HERE, "..", "data"))
