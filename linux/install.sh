@@ -20,7 +20,7 @@ if [ ! -x "$SRC/engine/out/nfqws" ]; then
     sudo -u "$USER_NAME" "$SRC/engine/build.sh"
 fi
 "$SRC/engine/out/nfqws" --dry-run --qnum=200 >/dev/null
-echo "   ok ($SRC/engine/out/nfqws)"
+echo "   ok"
 
 echo "== files -> $DEST"
 sudo -u "$USER_NAME" python3 "$SRC/ui/build_ui.py" >/dev/null

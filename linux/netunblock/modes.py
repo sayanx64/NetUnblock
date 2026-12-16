@@ -131,7 +131,7 @@ def nft_ruleset(mode: int) -> str:
     if not valid_mode(mode):
         raise ValueError("unknown mode %r" % (mode,))
     skip_marks = "0x%08x" % (DESYNC_MARK | PROBE_MARK)
-    quic = "        udp dport 443 drop comment \"block QUIC (GoodbyeDPI -q)\"\n" if blocks_quic(mode) else ""
+    quic = "        udp dport 443 drop comment \"block QUIC\"\n" if blocks_quic(mode) else ""
     return (
         "table inet %(t)s\n"
         "delete table inet %(t)s\n"

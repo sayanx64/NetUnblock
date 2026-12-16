@@ -1,5 +1,5 @@
 [Unit]
-Description=NetUnblock (DPI bypass: zapret nfqws + nftables)
+Description=NetUnblock (DPI bypass engine)
 Documentation=file:///opt/netunblock/README.md
 After=network.target systemd-resolved.service
 

@@ -137,7 +137,7 @@ class Daemon:
             self.engine_stop(quiet=True)
             exe = engine_path()
             if not exe:
-                self.log("ERROR: the bypass engine (nfqws) was not found. Reinstall NetUnblock.")
+                self.log("ERROR: the bypass engine was not found. Reinstall NetUnblock.")
                 return False
             mode, hops = self.state["mode"], self.state["hops"]
             try:
@@ -167,7 +167,7 @@ class Daemon:
             line = line.rstrip()
             if line:
                 tail.append(line)
-                print("nfqws: " + line, flush=True)
+                print("engine: " + line, flush=True)
 
     def _watch_engine(self, p, tail):
         code = p.wait()
@@ -437,7 +437,7 @@ class Daemon:
             self.log("Hosts edit failed: %s" % e)
         self.log("NetUnblock service %s ready." % VERSION)
         if not engine_path():
-            self.log("ERROR: the bypass engine (nfqws) was not found next to the service.")
+            self.log("ERROR: the bypass engine was not found next to the service.")
         if self.state["autostart"]:
             self.log("Auto-start: switching the bypass on.")
             self.engine_start()

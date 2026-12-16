@@ -21,28 +21,30 @@ Uninstall: `sudo /opt/netunblock/uninstall.sh` (undoes every change listed below
 
 ## How it works
 
-| Windows original | This port |
+| Windows app | Linux |
 |---|---|
-| GoodbyeDPI engine on the WinDivert driver | zapret's `nfqws` on NFQUEUE (built from pinned source by `engine/build.sh`) |
+| the engine on a packet driver | the engine on NFQUEUE (built from pinned source by `engine/build.sh`) |
 | engine run by the app / a Windows service | `netunblock.service`, a small root service the window talks to over a Unix socket |
-| WebView2 window | the same page (`ui/index.html`, built from upstream by `ui/build_ui.py`) in WebKitGTK |
+| WebView2 window | the same page (`ui/index.html`, built from `../src/ui/index.html` by `ui/build_ui.py`) in WebKitGTK |
 | adapter DNS switched to 127.0.0.1 | systemd-resolved routes Discord names to the local redirect server |
 
-The modes, translated flag by flag from GoodbyeDPI (see `netunblock/modes.py`):
+The modes follow the Windows app's G build (see `netunblock/modes.py`). **Modes 1 and 5 are the ones that work for
+now**; Modes 2–4 will come later.
 
-| Mode | GoodbyeDPI | nfqws |
-|---|---|---|
-| 1 · Fragment | `-5 -e1 --native-frag --reverse-frag` | decoy with auto TTL (server hops − 4, as GoodbyeDPI's `1-4-10`), TLS split at 1 / HTTP at 2, reversed |
-| 2 · SNI split | `-9 --frag-by-sni` | bad-seq/checksum decoys, split before the server name, QUIC blocked |
-| 3 · Fake packets | `-9 --fake-gen=5 --fake-from-hex=160301` | as Mode 4 with GoodbyeDPI's 6 nameless decoys (`16 03 01` + 5 random blobs, new each start) |
-| 4 · Basic | `-9` | bad-seq/checksum decoys, split at 2, reversed, QUIC blocked |
-| 5 · Fixed TTL (default) | `-5 --set-ttl N -e1 ...` | as Mode 1 with decoy TTL N = the measured distance to the filter (4–12) |
+| Mode | What it does |
+|---|---|
+| 1 · Fragment | decoy with auto TTL (server hops − 4), TLS split at 1 / HTTP at 2, sent in reverse |
+| 2 · SNI split | bad-seq/checksum decoys, split before the server name, QUIC blocked |
+| 3 · Fake packets | as Mode 4 with 6 nameless decoys (`16 03 01` + 5 random blobs, new each start) |
+| 4 · Basic | bad-seq/checksum decoys, split at 2, reversed, QUIC blocked |
+| 5 · Fixed TTL (default) | as Mode 1 with decoy TTL N = the measured distance to the filter (4–12) |
 
-The decoys are byte-for-byte GoodbyeDPI's: a TLS hello and an HTTP request for `www.w3.org`. (nfqws's own
-default decoy names a random site, and filters that judge a connection by its first hello then block it.)
+The decoys are byte-for-byte the G build's: a TLS hello and an HTTP request for `www.w3.org`. (The
+engine's own default decoy names a random site, and filters that judge a connection by its first hello then
+block it.)
 
-Like the patched original engine, every TCP port is covered: the first packets of each new outgoing connection
-go to nfqws, which acts on TLS ClientHellos and HTTP requests whatever the port. Private and Tailscale/CGNAT
+Like on Windows, every TCP port is covered: the first packets of each new outgoing connection go to the
+engine, which acts on TLS ClientHellos and HTTP requests whatever the port. Private and Tailscale/CGNAT
 addresses are left alone.
 
 ## Differences from the Windows version
@@ -51,7 +53,7 @@ addresses are left alone.
   switch is hidden and they are left out of *Check my game*.
 - **Discord fix and encrypted DNS.** Only Discord names go to the local DNS server; every other lookup keeps
   using your DNS as configured (DNS-over-TLS keeps working). Only on networks that block Cloudflare's 162.159.x.x
-  range do all lookups go through it (as in the original), and the Activity log says so.
+  range do all lookups go through it (as on Windows), and the Activity log says so.
 - **Update button** tells you when there is a new release and opens its notes; it can't install it (update
   with `git pull && sudo ./install.sh`).
 - **Ping overlay** is an X11 (XWayland) window: GNOME doesn't let Wayland windows stay on top. It shows over
@@ -71,7 +73,7 @@ addresses are left alone.
 
 ```
 python3 -m pytest tests/          # unit + service protocol tests (no root needed)
-engine/build.sh                   # rebuild nfqws
+engine/build.sh                   # rebuild the engine
 python3 ui/build_ui.py            # rebuild ui/index.html from ../src/ui/index.html (install.sh does this)
 ```
 
@@ -83,6 +85,5 @@ reads that one.
 
 - NetUnblock, MIT (`../LICENSE`): the window page, themes, icon, mode set, site/game lists and the logic this
   port follows. The Linux code is under the same license.
-- zapret by bol-van, MIT (`engine/out/LICENSE-zapret.txt`): the `nfqws` engine.
-- GoodbyeDPI by ValdikSS, Apache-2.0 (`data/LICENSE-GoodbyeDPI.txt`): the decoy packets in `netunblock/modes.py`
-  are copied from its `src/fakepackets.c`, and the modes follow its options.
+- The engine and the decoy packets come from other open-source projects; their licenses are in `data/` and,
+  once the engine is built, in `engine/out/`.
